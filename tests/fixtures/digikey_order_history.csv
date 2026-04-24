@@ -1,0 +1,4 @@
+Sales Order,Index,DigiKey Part #,Manufacturer Part Number,Manufacturer,Description,Customer Reference,Quantity,Unit Price,Extended Price
+88123456,1,SAM9430-ND,FTSH-105-01-F-D,Samtec Inc.,CONN HEADER VERT 10POS 1.27MM,,5,$0.94000,$4.70
+88123456,2,MCR03EZPJ000CT-ND,MCR03EZPJ000,Rohm Semiconductor,RES 0 OHM JUMPER 1/10W 0603,,100,$0.00100,$0.10
+88234567,1,ERJ-3EKF1002V-ND,ERJ-3EKF1002V,Panasonic Electronic Components,RES 10K OHM 1% 1/10W 0603,,200,$0.00400,$0.80

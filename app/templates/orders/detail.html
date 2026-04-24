@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ order.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('orders.list_orders') }}">Orders</a></li>
+    <li class="breadcrumb-item active">{{ order.name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ order.name }}</h1>
+    <div class="text-muted small">
+      {% if order.status == 'placed' %}
+        <span class="badge bg-success">placed</span>
+      {% else %}
+        <span class="badge bg-warning text-dark">draft</span>
+      {% endif %}
+      · {{ lines|length }} lines · created {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('orders.export_csv', order_id=order.id) }}">Export CSV</a>
+    {% if order.status != 'placed' %}
+      <form method="POST" action="{{ url_for('orders.mark_placed', order_id=order.id) }}">
+        <button class="btn btn-success">Mark Placed</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<table class="table table-sm table-hover align-middle">
+  <thead class="table-light">
+    <tr>
+      <th>MPN</th><th>Value</th><th>Footprint</th><th class="text-end">Qty</th>
+      <th>Vendor</th><th>Vendor PN</th><th>Notes</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for line in lines %}
+      <tr>
+        <td>{{ line.part.mpn or '' }}</td>
+        <td>{{ line.part.value or '' }}</td>
+        <td class="small">{{ line.part.footprint or '' }}</td>
+        <td class="text-end">
+          <input type="number" min="0" class="qty-input inline-edit text-end" value="{{ line.quantity }}"
+                 data-url="{{ url_for('orders.patch_order_line', line_id=line.id) }}" data-field="quantity">
+        </td>
+        <td>
+          <input type="text" class="notes-input inline-edit" value="{{ line.preferred_vendor or '' }}" style="width: 8em;"
+                 data-url="{{ url_for('orders.patch_order_line', line_id=line.id) }}" data-field="preferred_vendor">
+        </td>
+        <td>
+          <input type="text" class="notes-input inline-edit" value="{{ line.vendor_pn or '' }}" style="width: 10em;"
+                 data-url="{{ url_for('orders.patch_order_line', line_id=line.id) }}" data-field="vendor_pn">
+        </td>
+        <td>
+          <input type="text" class="notes-input inline-edit" value="{{ line.notes or '' }}"
+                 data-url="{{ url_for('orders.patch_order_line', line_id=line.id) }}" data-field="notes">
+        </td>
+        <td><button class="btn btn-sm btn-outline-danger delete-row"
+                    data-url="{{ url_for('orders.delete_order_line', line_id=line.id) }}">✕</button></td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

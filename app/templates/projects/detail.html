@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projects</a></li>
+    <li class="breadcrumb-item active">{{ project.name }}</li>
+  </ol>
+</nav>
+
+<h1 class="h3 mb-3">{{ project.name }}</h1>
+{% if project.notes %}<p class="text-muted">{{ project.notes }}</p>{% endif %}
+
+<div class="card mb-4">
+  <div class="card-header">Import BOM</div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('projects.upload_bom', project_id=project.id) }}"
+          enctype="multipart/form-data" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label">File (.kicad_sch or .csv)</label>
+        <input type="file" name="bom_file" class="form-control" accept=".kicad_sch,.csv,.txt" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">BOM name (optional)</label>
+        <input type="text" name="bom_name" class="form-control" placeholder="Defaults to filename">
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-primary w-100">Upload &amp; Import</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<h2 class="h5">BOMs</h2>
+{% if boms %}
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr><th>Name</th><th>v</th><th>Source</th><th>Lines</th><th>Imported</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for b in boms %}
+        <tr>
+          <td><a href="{{ url_for('projects.bom_detail', project_id=project.id, bom_id=b.id) }}">{{ b.name }}</a></td>
+          <td>v{{ b.version }}</td>
+          <td><span class="badge bg-secondary">{{ b.source_kind }}</span></td>
+          <td>{{ b.lines|length }}</td>
+          <td>{{ b.imported_at.strftime('%Y-%m-%d %H:%M') if b.imported_at else '' }}</td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('projects.bom_detail', project_id=project.id, bom_id=b.id) }}">View</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <div class="alert alert-light border">No BOMs yet. Upload a .kicad_sch or CSV above.</div>
+{% endif %}
+{% endblock %}

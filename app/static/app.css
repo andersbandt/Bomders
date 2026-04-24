@@ -1,0 +1,17 @@
+.inline-edit {
+  padding: 0.2em 0.4em;
+  border: 1px solid #ced4da;
+  background: #fff;
+  border-radius: 3px;
+  font: inherit;
+}
+.inline-edit:hover { border-color: #adb5bd; }
+.inline-edit:focus { border-color: #0d6efd; box-shadow: 0 0 0 0.15rem rgba(13,110,253,.2); outline: none; }
+.qty-input { width: 5em; }
+.notes-input { width: 100%; min-width: 8em; }
+.part-input { width: 100%; min-width: 6em; }
+.flash-saved { background: #d1e7dd !important; transition: background 0.3s; }
+.flash-error { background: #f8d7da !important; }
+.refdes-cell { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 0.85em; }
+.shortage-zero { color: #6c757d; }
+.shortage-nonzero { font-weight: 600; color: #dc3545; }

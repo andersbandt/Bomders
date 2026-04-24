@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ bom.name }} v{{ bom.version }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Projects</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('projects.project_detail', project_id=bom.project_id) }}">{{ bom.project.name }}</a></li>
+    <li class="breadcrumb-item active">{{ bom.name }} v{{ bom.version }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{{ bom.name }} <small class="text-muted">v{{ bom.version }}</small></h1>
+  <form method="POST" action="{{ url_for('orders.generate_from_bom', bom_id=bom.id) }}">
+    <button class="btn btn-success">Generate Order List</button>
+  </form>
+</div>
+
+<p class="text-muted">
+  Source: <code>{{ bom.source_path or '(unknown)' }}</code>
+  — {{ bom.lines|length }} lines total,
+  {{ rows|selectattr('shortage')|list|length }} with shortages.
+  <br>
+  <span class="small">Click any value in the table to edit. Changes save on blur. Edits to Part fields (Value, MPN, etc.) affect every BOM that references the same part.</span>
+</p>
+
+<datalist id="category-options">
+  {% for c in categories %}<option value="{{ c }}">{% endfor %}
+</datalist>
+
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+  <thead class="table-light">
+    <tr>
+      <th>Refdes</th>
+      <th>Category</th>
+      <th>Value</th>
+      <th>Footprint</th>
+      <th>MPN</th>
+      <th>Description</th>
+      <th class="text-end">Qty</th>
+      <th class="text-end">Stock</th>
+      <th class="text-end">Short</th>
+      <th>Notes</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+      {% set p = row.part %}
+      {% set part_url = url_for('projects.patch_part', part_id=p.id) %}
+      {% set line_url = url_for('projects.patch_bom_line', line_id=row.line.id) %}
+      <tr>
+        <td class="refdes-cell">{{ row.line.refdes_list or '' }}</td>
+        <td>
+          <input type="text" list="category-options" class="inline-edit part-input" value="{{ p.category or '' }}"
+                 data-url="{{ part_url }}" data-field="category" style="width: 8em;">
+        </td>
+        <td>
+          <input type="text" class="inline-edit part-input" value="{{ p.value or '' }}"
+                 data-url="{{ part_url }}" data-field="value" style="width: 8em;">
+        </td>
+        <td>
+          <input type="text" class="inline-edit part-input small" value="{{ p.footprint or '' }}"
+                 data-url="{{ part_url }}" data-field="footprint" style="width: 14em;">
+        </td>
+        <td>
+          <input type="text" class="inline-edit part-input small" value="{{ p.mpn or '' }}"
+                 data-url="{{ part_url }}" data-field="mpn" style="width: 11em;">
+        </td>
+        <td>
+          <input type="text" class="inline-edit part-input small" value="{{ p.description or '' }}"
+                 data-url="{{ part_url }}" data-field="description">
+        </td>
+        <td class="text-end">
+          <input type="number" min="0" class="qty-input inline-edit text-end" value="{{ row.line.quantity }}"
+                 data-url="{{ line_url }}" data-field="quantity">
+        </td>
+        <td class="text-end">{{ row.on_hand }}</td>
+        <td class="text-end {% if row.shortage %}shortage-nonzero{% else %}shortage-zero{% endif %}">{{ row.shortage }}</td>
+        <td>
+          <input type="text" class="notes-input inline-edit" value="{{ row.line.per_line_notes or '' }}"
+                 data-url="{{ line_url }}" data-field="per_line_notes">
+        </td>
+        <td><button class="btn btn-sm btn-outline-danger delete-row"
+                    data-url="{{ url_for('projects.delete_bom_line', line_id=row.line.id) }}">✕</button></td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
