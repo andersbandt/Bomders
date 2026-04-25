@@ -22,7 +22,13 @@
           <td>{{ o.lines|length }}</td>
           <td class="text-muted small">{{ o.project_id or '—' }}</td>
           <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M') if o.created_at else '' }}</td>
-          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('orders.order_detail', order_id=o.id) }}">View</a></td>
+          <td class="d-flex gap-1">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('orders.order_detail', order_id=o.id) }}">View</a>
+            <form method="post" action="{{ url_for('orders.delete_order', order_id=o.id) }}"
+                  onsubmit="return confirm('Delete order {{ o.name|e }}?')">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
         </tr>
       {% endfor %}
     </tbody>

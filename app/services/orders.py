@@ -3,36 +3,41 @@ from __future__ import annotations
 import csv
 import io
 from dataclasses import dataclass
-from typing import Iterable
 
 from app.db import db
-from app.models import BOM, BOMLine, OrderLine, OrderList, Part, on_hand
+from app.models import BOM, OrderLine, OrderList, Part, on_hand
 
 
 @dataclass
 class ShortageRow:
     part: Part
-    required: int
+    required: int   # BOM qty × board_qty
     on_hand: int
-    shortage: int
+    shortage: int   # max(0, required - on_hand)
 
 
-def compute_shortages(bom: BOM) -> list[ShortageRow]:
-    """For each BOMLine, shortage = max(0, qty - on_hand(part))."""
+def compute_shortages(bom: BOM, board_qty: int = 1) -> list[ShortageRow]:
     out: list[ShortageRow] = []
     for line in bom.lines:
+        required = line.quantity * board_qty
         stocked = on_hand(line.part_id)
-        short = max(0, line.quantity - stocked)
-        out.append(ShortageRow(part=line.part, required=line.quantity, on_hand=stocked, shortage=short))
+        out.append(ShortageRow(
+            part=line.part,
+            required=required,
+            on_hand=stocked,
+            shortage=max(0, required - stocked),
+        ))
     return out
 
 
-def generate_order_list(bom: BOM, name: str | None = None) -> OrderList:
-    """Create a draft OrderList from a BOM's shortages. Only non-zero shortages become OrderLines."""
-    shortages = compute_shortages(bom)
+def generate_order_list(bom: BOM, name: str | None = None, board_qty: int = 1) -> OrderList:
+    board_qty = max(1, board_qty)
+    shortages = compute_shortages(bom, board_qty=board_qty)
     order = OrderList(
         project_id=bom.project_id,
-        name=name or f"{bom.name} v{bom.version} order",
+        bom_id=bom.id,
+        board_qty=board_qty,
+        name=name or f"{bom.name} ×{board_qty} order",
         status="draft",
     )
     db.session.add(order)
@@ -45,8 +50,8 @@ def generate_order_list(bom: BOM, name: str | None = None) -> OrderList:
             order=order,
             part=s.part,
             quantity=s.shortage,
+            required_qty=s.required,
             preferred_vendor="Digi-Key" if s.part.mpn else None,
-            vendor_pn=None,
         ))
 
     db.session.commit()
@@ -54,10 +59,6 @@ def generate_order_list(bom: BOM, name: str | None = None) -> OrderList:
 
 
 def export_digikey_csv(order: OrderList) -> str:
-    """Export an OrderList as a CSV ready to paste into Digi-Key's bulk order form.
-
-    Columns: Quantity, Customer Reference, Part Number (MPN preferred; DK PN if available via vendor_pn).
-    """
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["Quantity", "Customer Reference", "Part Number"])

@@ -11,9 +11,17 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ bom.name }} <small class="text-muted">v{{ bom.version }}</small></h1>
-  <form method="POST" action="{{ url_for('orders.generate_from_bom', bom_id=bom.id) }}">
-    <button class="btn btn-success">Generate Order List</button>
-  </form>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="POST" action="{{ url_for('orders.generate_from_bom', bom_id=bom.id) }}" class="d-flex gap-2 align-items-center">
+      <label class="mb-0 small text-muted">Boards</label>
+      <input type="number" name="board_qty" value="1" min="1" class="form-control form-control-sm" style="width: 72px;">
+      <button class="btn btn-success">Generate Order</button>
+    </form>
+    <form method="post" action="{{ url_for('projects.delete_bom', project_id=bom.project_id, bom_id=bom.id) }}"
+          onsubmit="return confirm('Delete {{ bom.name|e }} v{{ bom.version }}?')">
+      <button class="btn btn-outline-danger">Delete BOM</button>
+    </form>
+  </div>
 </div>
 
 <p class="text-muted">

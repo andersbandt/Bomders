@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.importers.value_norm import is_flag_value, normalize_value
+from app.importers.value_norm import is_flag_value, normalize_footprint, normalize_value
 
 
 @pytest.mark.parametrize("raw, expected", [
@@ -55,3 +55,26 @@ def test_normalize_value_collapses_equivalent_caps():
 ])
 def test_is_flag_value(value, expected):
     assert is_flag_value(value) is expected
+
+
+@pytest.mark.parametrize("raw, expected", [
+    # Standard KiCad passive footprints
+    ("Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder", "C_0402"),
+    ("Capacitor_SMD:C_0603_1608Metric_Pad1.05x0.95mm_HandSolder", "C_0603"),
+    ("Resistor_SMD:R_0402_1005Metric_Pad0.72x0.64mm_HandSolder",  "R_0402"),
+    ("Inductor_SMD:L_0603_1608Metric_Pad1.05x0.95mm_HandSolder",  "L_0603"),
+    ("LED_SMD:LED_0402_1005Metric",                               "LED_0402"),
+    # TestPoint
+    ("TestPoint:TestPoint_Pad_D1.0mm",                            "TP"),
+    # Non-passive footprints: strip library prefix
+    ("aaa_ic_f:QFN40_5X5_DQ_NOR",              "QFN40_5X5_DQ_NOR"),
+    ("aaa_connector_f:CON_5051104096_MOL",      "CON_5051104096_MOL"),
+    ("Package_TO_SOT_SMD:SOT-23_Handsoldering", "SOT-23_Handsoldering"),
+    # No colon → pass through unchanged
+    ("SOT-23-6L_TCP",                           "SOT-23-6L_TCP"),
+    # Edge cases
+    (None,  None),
+    ("",    ""),
+])
+def test_normalize_footprint(raw, expected):
+    assert normalize_footprint(raw) == expected

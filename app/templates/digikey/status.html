@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Digi-Key Integration{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Digi-Key Integration</h1>
+  {% if configured %}
+    <span class="badge bg-secondary fs-6">{{ 'Sandbox' if sandbox else 'Production' }}</span>
+  {% endif %}
+</div>
+
+{% if config_error %}
+  <div class="alert alert-danger">
+    <strong>Not configured.</strong> {{ config_error }}<br>
+    <small>Create <code>instance/dk_config.json</code>:
+    <pre class="mb-0">{"client_id": "...", "client_secret": "...", "sandbox": false}</pre></small>
+  </div>
+{% else %}
+
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <strong>Product Info</strong>
+      <span class="badge bg-success">Ready</span>
+    </div>
+    <div class="card-body">
+      <p class="mb-2 text-muted small">Fetches description, manufacturer, datasheet, live stock and price by MPN.</p>
+      <form method="POST" action="{{ url_for('digikey.enrich_all') }}" class="d-inline">
+        <button class="btn btn-primary">Enrich All Parts</button>
+      </form>
+      <a href="{{ url_for('inventory.list_inventory') }}" class="btn btn-outline-secondary ms-2">
+        Or enrich per-part from Inventory
+      </a>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <strong>Order Sync</strong>
+      <span class="badge bg-success">Ready</span>
+    </div>
+    <div class="card-body">
+      <p class="mb-3 text-muted small">
+        Pull orders into the inventory ledger. Idempotent — re-syncing the same range won't double-count.
+      </p>
+      <form method="POST" action="{{ url_for('digikey.sync_orders') }}" class="row g-2 align-items-end">
+        <div class="col-auto">
+          <label class="form-label mb-0 small">From</label>
+          <input type="date" name="date_from" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-auto">
+          <label class="form-label mb-0 small">To</label>
+          <input type="date" name="date_to" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-auto">
+          <button class="btn btn-success btn-sm">Sync Orders</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+{% endif %}
+{% endblock %}

@@ -19,6 +19,8 @@
            href="{{ url_for('inventory.list_inventory') }}">Inventory</a>
         <a class="nav-link {% if request.blueprint == 'orders' %}active{% endif %}"
            href="{{ url_for('orders.list_orders') }}">Orders</a>
+        <a class="nav-link {% if request.blueprint == 'digikey' %}active{% endif %}"
+           href="{{ url_for('digikey.status') }}">Digi-Key</a>
       </div>
     </div>
   </nav>

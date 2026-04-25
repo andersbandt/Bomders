@@ -32,7 +32,7 @@ def list_inventory():
     on_hand_col = func.coalesce(func.sum(InventoryLedger.delta), 0).label("on_hand")
     stmt = (
         select(Part, on_hand_col)
-        .outerjoin(InventoryLedger, InventoryLedger.part_id == Part.id)
+        .join(InventoryLedger, InventoryLedger.part_id == Part.id)
         .group_by(Part.id)
     )
     if q:
@@ -72,11 +72,50 @@ def upload_digikey():
     return redirect(url_for("inventory.list_inventory"))
 
 
+def _clear_ledger(part: Part) -> None:
+    """Remove all ledger entries for a part. Part record and BOM associations are preserved."""
+    for entry in list(part.ledger_entries):
+        db.session.delete(entry)
+
+
+@bp.post("/delete-bulk")
+def delete_bulk():
+    part_ids = [int(x) for x in request.form.getlist("part_ids") if x.isdigit()]
+    if not part_ids:
+        flash("No parts selected.", "warning")
+        return redirect(url_for("inventory.list_inventory", q=request.form.get("q", ""), remove="1"))
+    count = 0
+    for part_id in part_ids:
+        part = db.session.get(Part, part_id)
+        if not part:
+            continue
+        _clear_ledger(part)
+        count += 1
+    db.session.commit()
+    flash(f"Cleared stock for {count} parts.", "success")
+    return redirect(url_for("inventory.list_inventory", q=request.form.get("q", "")))
+
+
+@bp.post("/delete/<int:part_id>")
+def delete_part(part_id: int):
+    part = db.session.get(Part, part_id) or abort(404)
+    label = part.mpn or part.value or f"part {part_id}"
+    _clear_ledger(part)
+    db.session.commit()
+    flash(f"Cleared stock for {label}.", "success")
+    q = request.form.get("q", "")
+    return redirect(url_for("inventory.list_inventory",
+                            q=q, remove="1" if request.form.get("remove") else ""))
+
+
 @bp.post("/adjust/<int:part_id>")
 def adjust_inventory(part_id: int):
     part = db.session.get(Part, part_id) or abort(404)
+    raw = (request.form.get("target") or "").strip()
+    if not raw:
+        return redirect(url_for("inventory.list_inventory", q=request.form.get("q", "")))
     try:
-        target = int(request.form.get("target", ""))
+        target = int(raw)
     except ValueError:
         flash("Target must be an integer.", "danger")
         return redirect(url_for("inventory.list_inventory"))

@@ -8,7 +8,7 @@
   </ol>
 </nav>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-2">
   <div>
     <h1 class="h3 mb-0">{{ order.name }}</h1>
     <div class="text-muted small">
@@ -17,7 +17,9 @@
       {% else %}
         <span class="badge bg-warning text-dark">draft</span>
       {% endif %}
-      · {{ lines|length }} lines · created {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}
+      · {{ lines|length }} lines
+      · {{ order.board_qty }}× boards
+      · created {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}
     </div>
   </div>
   <div class="d-flex gap-2">
@@ -27,25 +29,68 @@
         <button class="btn btn-success">Mark Placed</button>
       </form>
     {% endif %}
+    <form method="POST" action="{{ url_for('orders.delete_order', order_id=order.id) }}"
+          onsubmit="return confirm('Delete order {{ order.name|e }}?')">
+      <button class="btn btn-outline-danger">Delete Order</button>
+    </form>
+  </div>
+</div>
+
+{# ── Overall coverage bar ── #}
+<div class="mb-3">
+  <div class="d-flex justify-content-between small text-muted mb-1">
+    <span>Inventory coverage</span>
+    <span>{{ overall_pct }}%</span>
+  </div>
+  <div class="progress" style="height: 10px;">
+    <div class="progress-bar
+      {% if overall_pct == 100 %}bg-success{% elif overall_pct > 0 %}bg-warning{% else %}bg-danger{% endif %}"
+      style="width: {{ overall_pct }}%"></div>
   </div>
 </div>
 
 <table class="table table-sm table-hover align-middle">
   <thead class="table-light">
     <tr>
-      <th>MPN</th><th>Value</th><th>Footprint</th><th class="text-end">Qty</th>
-      <th>Vendor</th><th>Vendor PN</th><th>Notes</th><th></th>
+      <th>MPN</th>
+      <th>Value</th>
+      <th>Footprint</th>
+      <th class="text-end">Required</th>
+      <th class="text-end">On Hand</th>
+      <th style="min-width: 90px;">Coverage</th>
+      <th class="text-end">Need</th>
+      <th>Vendor</th>
+      <th>Vendor PN</th>
+      <th>Notes</th>
+      <th></th>
     </tr>
   </thead>
   <tbody>
-    {% for line in lines %}
+    {% for line, cov in zip(lines, coverage) %}
       <tr>
         <td>{{ line.part.mpn or '' }}</td>
         <td>{{ line.part.value or '' }}</td>
         <td class="small">{{ line.part.footprint or '' }}</td>
+        <td class="text-end">{{ cov.required }}</td>
+        <td class="text-end">
+          {{ cov.on_hand }}
+          {% if cov.fuzzy_mpn %}
+            <br><span class="badge text-bg-secondary"
+                      style="font-size: 0.65em; font-weight: normal; max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle;"
+                      title="{{ cov.fuzzy_match_type }} match: {{ cov.fuzzy_mpn }}">~{{ cov.fuzzy_mpn }}</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="progress" style="height: 8px;" title="{{ cov.pct }}%">
+            <div class="progress-bar
+              {% if cov.pct == 100 %}bg-success{% elif cov.pct > 0 %}bg-warning{% else %}bg-danger{% endif %}"
+              style="width: {{ cov.pct }}%"></div>
+          </div>
+        </td>
         <td class="text-end">
           <input type="number" min="0" class="qty-input inline-edit text-end" value="{{ line.quantity }}"
-                 data-url="{{ url_for('orders.patch_order_line', line_id=line.id) }}" data-field="quantity">
+                 data-url="{{ url_for('orders.patch_order_line', line_id=line.id) }}" data-field="quantity"
+                 style="width: 70px;">
         </td>
         <td>
           <input type="text" class="notes-input inline-edit" value="{{ line.preferred_vendor or '' }}" style="width: 8em;"
@@ -59,8 +104,10 @@
           <input type="text" class="notes-input inline-edit" value="{{ line.notes or '' }}"
                  data-url="{{ url_for('orders.patch_order_line', line_id=line.id) }}" data-field="notes">
         </td>
-        <td><button class="btn btn-sm btn-outline-danger delete-row"
-                    data-url="{{ url_for('orders.delete_order_line', line_id=line.id) }}">✕</button></td>
+        <td>
+          <button class="btn btn-sm btn-outline-danger delete-row"
+                  data-url="{{ url_for('orders.delete_order_line', line_id=line.id) }}">✕</button>
+        </td>
       </tr>
     {% endfor %}
   </tbody>

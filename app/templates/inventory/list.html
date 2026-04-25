@@ -1,9 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Inventory{% endblock %}
 {% block content %}
+{% set remove_mode = request.args.get('remove') == '1' %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">Inventory</h1>
-  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#importModal">Import Digi-Key CSV</button>
+  <div class="d-flex gap-2">
+    {% if remove_mode %}
+      <form method="POST" action="{{ url_for('inventory.delete_bulk') }}" id="bulk-delete-form">
+        <input type="hidden" name="q" value="{{ q }}">
+      </form>
+      <button type="submit" form="bulk-delete-form" class="btn btn-danger"
+              onclick="return confirm('Delete all selected parts?')">Delete Selected</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('inventory.list_inventory', q=q) }}">Exit Remove Mode</a>
+    {% else %}
+      <a class="btn btn-outline-danger" href="{{ url_for('inventory.list_inventory', q=q, remove='1') }}">Remove Mode</a>
+      <form method="POST" action="{{ url_for('digikey.enrich_all') }}" class="d-inline">
+        <button class="btn btn-outline-secondary">DK Enrich All</button>
+      </form>
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#importModal">Import Digi-Key CSV</button>
+    {% endif %}
+  </div>
 </div>
 
 <form class="mb-3" method="GET">
@@ -29,8 +45,11 @@
         <th>Footprint</th>
         <th>Manufacturer</th>
         <th class="text-end">On hand</th>
+        <th class="text-end">DK stock</th>
+        <th class="text-end">Price</th>
         <th>Description</th>
-        <th style="width: 160px;">Set stock</th>
+        {% if not remove_mode %}<th style="width: 160px;">Set stock</th>{% endif %}
+        {% if remove_mode %}<th><input type="checkbox" id="select-all" title="Select all"></th>{% endif %}
       </tr>
     </thead>
     <tbody>
@@ -58,17 +77,44 @@
                    data-url="{{ part_url }}" data-field="manufacturer" style="width: 10em;">
           </td>
           <td class="text-end">{{ oh }}</td>
+          <td class="text-end text-muted small">{{ part.stock_live if part.stock_live is not none else '—' }}</td>
+          <td class="text-end text-muted small">{{ '$%.4f' % part.price_live if part.price_live else '—' }}</td>
           <td>
             <input type="text" class="inline-edit part-input small" value="{{ part.description or '' }}"
                    data-url="{{ part_url }}" data-field="description">
           </td>
+          {% if not remove_mode %}
           <td>
-            <form method="POST" action="{{ url_for('inventory.adjust_inventory', part_id=part.id) }}" class="d-flex gap-1">
-              <input type="hidden" name="q" value="{{ q }}">
-              <input type="number" name="target" min="0" class="form-control form-control-sm" placeholder="{{ oh }}" style="width: 80px;">
-              <button class="btn btn-sm btn-outline-primary">Set</button>
-            </form>
+            <div class="d-flex gap-1">
+              <form method="POST" action="{{ url_for('inventory.adjust_inventory', part_id=part.id) }}" class="d-flex gap-1">
+                <input type="hidden" name="q" value="{{ q }}">
+                <input type="number" name="target" min="0" class="form-control form-control-sm" placeholder="{{ oh }}" style="width: 80px;">
+                <button class="btn btn-sm btn-outline-primary">Set</button>
+              </form>
+              {% if part.mpn %}
+              <form method="POST" action="{{ url_for('digikey.enrich_part', part_id=part.id) }}">
+                <button class="btn btn-sm btn-outline-secondary" title="Fetch live data from Digi-Key">DK</button>
+              </form>
+              {% endif %}
+            </div>
           </td>
+          {% endif %}
+          {% if remove_mode %}
+          <td>
+            <div class="d-flex gap-1 align-items-center">
+              <input type="checkbox" name="part_ids" value="{{ part.id }}"
+                     form="bulk-delete-form" class="row-check form-check-input">
+              <form method="POST" action="{{ url_for('inventory.delete_part', part_id=part.id) }}">
+                <input type="hidden" name="q" value="{{ q }}">
+                <input type="hidden" name="remove" value="1">
+                <button class="btn btn-sm btn-outline-danger"
+                        onclick="return confirm('Delete {{ part.mpn or part.value or 'this part' }}?')">
+                  ✕
+                </button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
         </tr>
       {% endfor %}
     </tbody>
@@ -112,4 +158,11 @@
     </form>
   </div>
 </div>
+{% if remove_mode %}
+<script>
+  document.getElementById('select-all').addEventListener('change', function() {
+    document.querySelectorAll('.row-check').forEach(cb => cb.checked = this.checked);
+  });
+</script>
+{% endif %}
 {% endblock %}

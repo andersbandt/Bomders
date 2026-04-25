@@ -12,10 +12,11 @@ def create_app(config_object: str | None = None) -> Flask:
     db.init_app(app)
     migrate.init_app(app, db)
 
-    from app.routes import projects, inventory, orders
+    from app.routes import projects, inventory, orders, digikey
     app.register_blueprint(projects.bp)
     app.register_blueprint(inventory.bp)
     app.register_blueprint(orders.bp)
+    app.register_blueprint(digikey.bp)
 
     # Phase-1 convenience: create tables on first start so the dev DB exists without Alembic.
     # Phase 3 replaces this with `flask db upgrade` once the schema stabilizes.
@@ -23,6 +24,8 @@ def create_app(config_object: str | None = None) -> Flask:
     if not app.config.get("TESTING"):
         with app.app_context():
             db.create_all()
+
+    app.jinja_env.globals["zip"] = zip
 
     @app.get("/")
     def _index():

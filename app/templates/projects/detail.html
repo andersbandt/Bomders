@@ -45,7 +45,13 @@
           <td><span class="badge bg-secondary">{{ b.source_kind }}</span></td>
           <td>{{ b.lines|length }}</td>
           <td>{{ b.imported_at.strftime('%Y-%m-%d %H:%M') if b.imported_at else '' }}</td>
-          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('projects.bom_detail', project_id=project.id, bom_id=b.id) }}">View</a></td>
+          <td class="d-flex gap-1">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('projects.bom_detail', project_id=project.id, bom_id=b.id) }}">View</a>
+            <form method="post" action="{{ url_for('projects.delete_bom', project_id=project.id, bom_id=b.id) }}"
+                  onsubmit="return confirm('Delete {{ b.name|e }} v{{ b.version }}?')">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
         </tr>
       {% endfor %}
     </tbody>

@@ -27,7 +27,7 @@ These bite on every fresh session. None are visible in the code until they break
 
 ## Stack
 
-- Python 3.13 (Windows), Flask 3, SQLAlchemy 2, Flask-Migrate, pandas
+- Python 3.13 (Windows), Flask 3, SQLAlchemy 2, Flask-Migrate, pandas, requests
 - `kicad-cli` shell-out for `.kicad_sch` parsing. **Do NOT use kiutils** — it's stale and doesn't support KiCad 10. User is on KiCad 9/10; `kicad-cli` auto-discovered from `C:\Program Files\KiCad\<ver>\bin\`.
 
 ## Layout
@@ -39,15 +39,29 @@ app/
   db.py                  SQLAlchemy + Flask-Migrate wiring
   classify.py            Keyword-rule category classifier
   importers/
-    csv_bom.py           Generic BOM CSV (flexible headers)
+    csv_bom.py           Generic BOM CSV (flexible headers); MPN promotion from Value field
     kicad_sch.py         .kicad_sch → kicad-cli → csv_bom
     digikey_csv.py       DK snapshot vs order-history (auto-detected)
-    value_norm.py        Value normalization helpers
-  services/              bom / inventory / orders business logic
-  routes/                Flask blueprints (projects, inventory, orders)
+    value_norm.py        Value + footprint normalisation; looks_like_mpn; normalize_footprint
+  integrations/
+    digikey/
+      __init__.py        get_dk_auth() / get_dk_client() — reads instance/dk_config.json
+      auth.py            DKAuth: 2-legged client_credentials; token cache → instance/dk_tokens.json
+      client.py          DKClient: product_by_mpn (POST /products/v4/search/keyword),
+                         list_orders (GET /orderstatus/v4/orders, paginated)
+      sync.py            enrich_part(), sync_orders() — writes Part + InventoryLedger rows
+  services/
+    inventory.py         adjust / set_on_hand helpers
+    orders.py            compute_shortages, generate_order_list (board_qty multiplier)
+    matching.py          fuzzy MPN matching for order coverage (prefix + edit-distance)
+  routes/
+    projects.py          Projects, BOM upload/delete, BOM line inline-edit
+    inventory.py         Inventory list, DK CSV upload, bulk delete (remove mode)
+    orders.py            Order list/detail/delete, mark-placed, CSV export
+    digikey.py           DK status page, sync-orders, enrich-part, enrich-all
   static/, templates/
 migrations/              Alembic
-tests/                   pytest (68 green as of last Phase-2 close)
+tests/                   pytest (94 green as of v1)
 run.py                   Dev server entrypoint
 smoke.py                 E2E driver against a live dev server
 ```
@@ -56,19 +70,35 @@ smoke.py                 E2E driver against a live dev server
 
 **Inventory is a ledger, not a counter.** `InventoryLedger` stores signed `delta` rows keyed by `(source, source_ref)`. Current on-hand = `SUM(delta)` (see `models.on_hand`). Lets DK CSV re-imports be idempotent and reversible.
 
+**BOM import never touches InventoryLedger.** `import_csv_bom` and `import_kicad_sch` create `Part` + `BOMLine` records only. The inventory list uses an INNER JOIN on `InventoryLedger` so BOM-only parts (zero stock) never pollute the inventory view.
+
 **Digi-Key CSV import is dual-mode.** Auto-detected by presence of a `Sales Order` column:
 - **snapshot** — reconciles ledger to match target qty (idempotent)
 - **order-history** — appends new ledger rows per order (accumulates)
 
-**Part identity is `mpn:<MPN>` if MPN is set, else `vf:<value>|<footprint>`.** See `Part.make_identity_key`. This is load-bearing — and limiting (see next).
+**Part identity is `mpn:<MPN>` if MPN is set, else `vf:<value>|<footprint>`.** See `Part.make_identity_key`.
 
-### Known architectural limitation: BOM ↔ inventory collision
+**KiCad BOM import promotes MPN from Value field.** House-library symbols (aaa_*) store the part identifier in the Value field with a blank MPN column. `csv_bom._row_to_bom_row` calls `looks_like_mpn(value)` and promotes Value→MPN when appropriate, so connectors/ICs import as `mpn:…` keys instead of `vf:…`. Footprints are normalised: `Capacitor_SMD:C_0402_…` → `C_0402`, library prefixes stripped.
 
-KiCad BOMs from the user's house libraries (RocketScream-style) often ship with blank MPN, so their parts key as `vf:…`. Digi-Key CSVs always have MPN, so they key as `mpn:…`. **Result: BOM parts and inventory parts rarely collide through upsert**, and the order-list generator reports most BOM lines as shortages even when the matching part is stocked.
+**Fuzzy MPN matching in order coverage.** When an order line's exact part has zero stock, `services/matching.compute_coverage` falls back to a fuzzy search across all stocked parts: prefix match (one MPN is a prefix of the other) wins over edit-distance ≤ 2. A `~MPN` badge appears on the On Hand cell when a fuzzy match is used. This handles cases like BOM having `FTSH-105-01-F-D-K` while inventory holds `FTSH-105-01-F-D`.
 
-Don't "debug" this — it's by design. Fix paths when the user wants to tackle it:
-- Populate MPN on house-library symbols (authoritative source: `C:/Users/ander/OneDrive/PCB_Library/`), or
-- Add a fuzzy-link / alias UI (value+footprint → MPN mapping).
+**Order generation uses board_qty multiplier.** `generate_order_list(bom, board_qty=N)` multiplies each BOM line quantity by N and stores `required_qty` on each `OrderLine`. The order detail page shows per-line and overall coverage bars.
+
+### Digi-Key API
+
+2-legged OAuth (client_credentials). Config lives in `instance/dk_config.json` (gitignored):
+
+```json
+{
+  "client_id": "...",
+  "client_secret": "...",
+  "sandbox": false,
+  "account_id": "..."
+}
+```
+
+- **Product Info V4**: `POST /products/v4/search/keyword` — used by enrich-part and enrich-all to fill `dk_pn`, `description`, `manufacturer`, `datasheet_url`, `stock_live`, `price_live`.
+- **Order Status V4**: `GET /orderstatus/v4/orders` — requires `X-DIGIKEY-Account-Id` header for 2-legged auth. Paginated at 25 orders/page. Navigates `Orders → SalesOrders → LineItems`. Falls back to DK PN when MPN is blank.
 
 ### Category classifier
 
@@ -76,7 +106,7 @@ Don't "debug" this — it's by design. Fix paths when the user wants to tackle i
 
 ## Testing
 
-- **Unit**: `python -m pytest` — 68/68 green at end of Phase 2.
+- **Unit**: `python -m pytest` — 94/94 green at v1.
 - **E2E**: `python smoke.py` against a running dev server (`python run.py` in another shell). Uses stdlib `urllib` + cookie jar, uploads real KiCad `.kicad_sch` and DK CSV, walks the happy path end-to-end. Use this to validate UI/route changes — pytest alone is not enough.
 
 Real fixtures for smoke testing:
@@ -91,9 +121,20 @@ Before resetting DB state mid-test: `taskkill.exe /F /IM python.exe; sleep 1; rm
 
 - **Phase 1 (core schema + importers):** ✅ complete
 - **Phase 2 (Flask UI):** ✅ complete. Projects / BOMs / inventory / orders pages with inline-edit on qty, notes, MPN, value, footprint, description, manufacturer, category. DK CSV upload with mode auto-detect. KiCad `.kicad_sch` upload via kicad-cli. Order-list generator + CSV export.
-- **Phase 4 (Digi-Key API):** next. Will slot into `app/importers/` (auth + part-search + live pricing/stock). `Part` schema has room to grow (`dk_pn`, `stock_live`, `price_live`). Pictures come free from the API response.
-
-Authoritative plan: `/home/anders/.claude/plans/structured-orbiting-moonbeam.md`.
+- **Phase 3 (v1 polish):** ✅ complete.
+  - Digi-Key API integration (Product Info V4 + Order Status V4, 2-legged OAuth)
+  - Inventory remove mode with mass-select bulk delete
+  - BOM import correctly separated from inventory (INNER JOIN, no ledger pollution)
+  - Board-quantity multiplier on order generation with per-line coverage bars
+  - Fuzzy MPN matching on order detail (prefix + edit-distance, badge UI)
+  - KiCad BOM: MPN promotion from Value field; footprint normalisation to `C_0402` etc.
+  - Delete for orders and BOMs (with cascade)
+  - Order sync result breakdown (added / duplicate / zero-qty / no-id)
+- **Phase 4 (next):** candidate features:
+  - Fuzzy-link UI (map `vf:…` BOM parts to inventory MPNs manually)
+  - Populate MPN on house-library symbols (authoritative source: `C:/Users/ander/OneDrive/PCB_Library/`)
+  - DK API: live pricing in order export
+  - Project deletion
 
 ## KiCad-side conventions (sister workspace)
 

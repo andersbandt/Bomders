@@ -84,6 +84,18 @@ def upload_bom(project_id: int):
     return redirect(url_for("projects.bom_detail", project_id=project_id, bom_id=bom.id))
 
 
+@bp.post("/<int:project_id>/bom/<int:bom_id>/delete")
+def delete_bom(project_id: int, bom_id: int):
+    bom = db.session.get(BOM, bom_id) or abort(404)
+    if bom.project_id != project_id:
+        abort(404)
+    label = f"{bom.name} v{bom.version}"
+    db.session.delete(bom)
+    db.session.commit()
+    flash(f"Deleted BOM {label}.", "success")
+    return redirect(url_for("projects.project_detail", project_id=project_id))
+
+
 @bp.get("/<int:project_id>/bom/<int:bom_id>")
 def bom_detail(project_id: int, bom_id: int):
     bom = db.session.get(BOM, bom_id) or abort(404)

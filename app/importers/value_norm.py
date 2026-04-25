@@ -93,6 +93,9 @@ def normalize_value(raw: str | None) -> str | None:
     m = _PATTERN_TRAILING.match(s)
     if m:
         num_str, prefix = m.groups()
+        # Long integer with no SI prefix is likely a part number (e.g. "5051104096"), not a value.
+        if not prefix and "." not in num_str and len(num_str) >= 7:
+            return str(raw).strip()
         return _format_engineering(float(num_str) * _PREFIX_SCALE.get(prefix, 1.0))
 
     return str(raw).strip()
@@ -110,3 +113,81 @@ def is_flag_value(value: str | None) -> bool:
     if not value:
         return False
     return value.strip().upper() in FLAG_VALUES
+
+
+# Generic schematic placeholders that are never MPNs.
+_GENERIC_VALUE_WORDS: frozenset[str] = frozenset({
+    "r", "c", "l", "d", "led", "q", "sw", "tp", "testpoint", "ant",
+    "dnp", "nc", "tbd", "tba", "n/a", "na", "x", "?", "q_nmos",
+})
+
+
+def _is_engineering_value(s: str) -> bool:
+    """Return True if `s` looks like a numeric component value ('10k', '4.7uF', '100nF')."""
+    if not s or not s[0].isdigit():
+        return False
+    temp = s
+    for suffix in _UNIT_SUFFIXES:
+        if temp.endswith(suffix) and len(temp) > len(suffix):
+            temp = temp[:-len(suffix)].rstrip()
+            break
+    if _PATTERN_R_SEPARATOR.match(temp):
+        return True
+    if _PATTERN_EMBEDDED.match(temp):
+        return True
+    m = _PATTERN_TRAILING.match(temp)
+    if m:
+        num_str, prefix = m.groups()
+        if not prefix and "." not in num_str and len(num_str) >= 7:
+            return False  # long integer → part number, not a component value
+        return True
+    return False
+
+
+_FP_PASSIVE_RE = re.compile(
+    r"^(?:[^:]+:)?"            # optional  Library:  prefix
+    r"(LED|C|R|L|FB)_"         # component type prefix + underscore
+    r"(\d{4})"                  # 4-digit imperial size code (0402, 0603, …)
+    r"(?:_.*)?$"                # ignore everything after the size code
+)
+_FP_TESTPOINT_RE = re.compile(r"^(?:[^:]+:)?TestPoint(?:_|$)", re.IGNORECASE)
+
+
+def normalize_footprint(fp: str | None) -> str | None:
+    """Shorten verbose KiCad passive footprint strings to a compact size code.
+
+    Capacitor_SMD:C_0402_1005Metric_Pad0.74x0.62mm_HandSolder → C_0402
+    Resistor_SMD:R_0402_1005Metric_Pad0.72x0.64mm_HandSolder  → R_0402
+    Inductor_SMD:L_0603_1608Metric_Pad1.05x0.95mm_HandSolder  → L_0603
+    LED_SMD:LED_0402_1005Metric                                → LED_0402
+    TestPoint:TestPoint_Pad_D1.0mm                             → TP
+    Everything else                                            → unchanged
+    """
+    if not fp:
+        return fp
+    s = fp.strip()
+    m = _FP_PASSIVE_RE.match(s)
+    if m:
+        return f"{m.group(1).upper()}_{m.group(2)}"
+    if _FP_TESTPOINT_RE.match(s):
+        return "TP"
+    if ":" in s:
+        return s.split(":", 1)[1]
+    return s
+
+
+def looks_like_mpn(value: str | None) -> bool:
+    """Return True if `value` looks like an MPN rather than a component value or placeholder.
+
+    Used to promote Value→MPN when the MPN column is blank in house-library BOMs.
+    """
+    if not value:
+        return False
+    s = value.strip()
+    if len(s) < 3:
+        return False
+    if s.lower() in _GENERIC_VALUE_WORDS:
+        return False
+    if _is_engineering_value(s):
+        return False
+    return any(c.isalnum() for c in s)

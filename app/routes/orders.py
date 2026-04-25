@@ -21,19 +21,29 @@ def list_orders():
 @bp.post("/generate/bom/<int:bom_id>")
 def generate_from_bom(bom_id: int):
     bom = db.session.get(BOM, bom_id) or abort(404)
-    order = generate_order_list(bom)
+    try:
+        board_qty = max(1, int(request.form.get("board_qty") or 1))
+    except ValueError:
+        board_qty = 1
+    order = generate_order_list(bom, board_qty=board_qty)
     if not order.lines:
-        flash("No shortages — inventory covers this BOM.", "info")
+        flash(f"No shortages — inventory covers {board_qty}× this BOM.", "info")
         return redirect(url_for("projects.bom_detail", project_id=bom.project_id, bom_id=bom.id))
-    flash(f"Generated order with {len(order.lines)} lines.", "success")
+    flash(f"Generated order for {board_qty} board(s) with {len(order.lines)} lines.", "success")
     return redirect(url_for("orders.order_detail", order_id=order.id))
 
 
 @bp.get("/<int:order_id>")
 def order_detail(order_id: int):
+    from app.services.matching import compute_coverage
     order = db.session.get(OrderList, order_id) or abort(404)
     lines = sorted(order.lines, key=lambda l: (l.part.mpn or "", l.part.value or ""))
-    return render_template("orders/detail.html", order=order, lines=lines)
+    coverage = compute_coverage(lines)
+    total_req = sum(c.required for c in coverage)
+    total_have = sum(min(c.on_hand, c.required) for c in coverage)
+    overall_pct = min(100, round(total_have / total_req * 100)) if total_req else 100
+    return render_template("orders/detail.html", order=order, lines=lines,
+                           coverage=coverage, overall_pct=overall_pct)
 
 
 @bp.patch("/line/<int:line_id>")
@@ -61,6 +71,16 @@ def delete_order_line(line_id: int):
     db.session.delete(line)
     db.session.commit()
     return jsonify(ok=True)
+
+
+@bp.post("/<int:order_id>/delete")
+def delete_order(order_id: int):
+    order = db.session.get(OrderList, order_id) or abort(404)
+    name = order.name
+    db.session.delete(order)
+    db.session.commit()
+    flash(f"Deleted order {name!r}.", "success")
+    return redirect(url_for("orders.list_orders"))
 
 
 @bp.post("/<int:order_id>/place")

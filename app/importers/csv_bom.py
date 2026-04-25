@@ -9,12 +9,12 @@ import pandas as pd
 
 from app.classify import classify
 from app.db import db
-from app.importers.value_norm import is_flag_value, normalize_value
+from app.importers.value_norm import is_flag_value, looks_like_mpn, normalize_footprint, normalize_value
 from app.models import BOM, BOMLine, Part, Project
 
 
 HEADER_ALIASES: dict[str, tuple[str, ...]] = {
-    "refdes": ("reference", "refdes", "designator", "part reference", "references"),
+    "refdes": ("reference", "refdes", "designator", "part reference", "references", "refs"),
     "value": ("value", "part value", "val"),
     "footprint": ("footprint", "package", "pkg"),
     "mpn": ("mpn", "manufacturer pn", "manufacturer part number", "mfrpn", "mfr part #", "mfr pn", "mpn1"),
@@ -82,11 +82,19 @@ def _row_to_bom_row(row: pd.Series, cmap: dict[str, str]) -> BOMRow:
     else:
         quantity = _refdes_count(refdes) or 1
 
+    raw_value = normalize_value(get("value"))
+    raw_mpn = get("mpn")
+    # House-library BOMs often leave MPN blank and put the part identifier in Value.
+    if not raw_mpn and looks_like_mpn(raw_value):
+        mpn, value = raw_value, None
+    else:
+        mpn, value = raw_mpn, raw_value
+
     return BOMRow(
         refdes=refdes,
-        value=normalize_value(get("value")),
-        footprint=get("footprint"),
-        mpn=get("mpn"),
+        value=value,
+        footprint=normalize_footprint(get("footprint")),
+        mpn=mpn,
         manufacturer=get("manufacturer"),
         quantity=quantity,
         description=get("description"),

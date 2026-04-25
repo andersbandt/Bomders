@@ -25,6 +25,10 @@ class Part(db.Model):
     category: Mapped[Optional[str]] = mapped_column(String(32), index=True)
     datasheet_url: Mapped[Optional[str]] = mapped_column(Text)
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    dk_pn: Mapped[Optional[str]] = mapped_column(String(128), index=True)
+    stock_live: Mapped[Optional[int]] = mapped_column(Integer)
+    price_live: Mapped[Optional[float]] = mapped_column()
+    dk_last_synced_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     # identity_key = mpn (if present) else f"{value}|{footprint}"
     identity_key: Mapped[str] = mapped_column(String(256), unique=True, index=True)
 
@@ -105,6 +109,8 @@ class OrderList(db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     project_id: Mapped[Optional[int]] = mapped_column(ForeignKey("projects.id"))
+    bom_id: Mapped[Optional[int]] = mapped_column(ForeignKey("boms.id"))
+    board_qty: Mapped[int] = mapped_column(Integer, default=1)
     name: Mapped[str] = mapped_column(String(256))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     status: Mapped[str] = mapped_column(String(16), default="draft")  # "draft" | "placed"
@@ -119,6 +125,7 @@ class OrderLine(db.Model):
     order_id: Mapped[int] = mapped_column(ForeignKey("order_lists.id"))
     part_id: Mapped[int] = mapped_column(ForeignKey("parts.id"))
     quantity: Mapped[int] = mapped_column(Integer)
+    required_qty: Mapped[Optional[int]] = mapped_column(Integer)
     preferred_vendor: Mapped[Optional[str]] = mapped_column(String(64))
     vendor_pn: Mapped[Optional[str]] = mapped_column(String(128))
     notes: Mapped[Optional[str]] = mapped_column(Text)
