@@ -22,8 +22,14 @@
       · created {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}
     </div>
   </div>
-  <div class="d-flex gap-2">
-    <a class="btn btn-outline-primary" href="{{ url_for('orders.export_csv', order_id=order.id) }}">Export CSV</a>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="POST" action="{{ url_for('orders.set_board_qty', order_id=order.id) }}" class="d-flex gap-2 align-items-center">
+      <label class="mb-0 small text-muted text-nowrap">Boards</label>
+      <input type="number" name="board_qty" value="{{ order.board_qty }}" min="1"
+             class="form-control form-control-sm" style="width: 72px;">
+      <button class="btn btn-sm btn-outline-secondary">Apply</button>
+    </form>
+    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#exportModal">Export CSV</button>
     {% if order.status != 'placed' %}
       <form method="POST" action="{{ url_for('orders.mark_placed', order_id=order.id) }}">
         <button class="btn btn-success">Mark Placed</button>
@@ -34,6 +40,10 @@
       <button class="btn btn-outline-danger">Delete Order</button>
     </form>
   </div>
+</div>
+
+<div class="mb-2">
+  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN</button>
 </div>
 
 {# ── Overall coverage bar ── #}
@@ -55,9 +65,10 @@
       <th>MPN</th>
       <th>Value</th>
       <th>Footprint</th>
+      <th class="col-dk-pn">DK PN</th>
       <th class="text-end">Required</th>
       <th class="text-end">On Hand</th>
-      <th style="min-width: 90px;">Coverage</th>
+      <th class="text-end">Qty Left</th>
       <th class="text-end">Need</th>
       <th>Vendor</th>
       <th>Vendor PN</th>
@@ -71,6 +82,7 @@
         <td>{{ line.part.mpn or '' }}</td>
         <td>{{ line.part.value or '' }}</td>
         <td class="small">{{ line.part.footprint or '' }}</td>
+        <td class="col-dk-pn small text-muted">{{ line.part.dk_pn or '' }}</td>
         <td class="text-end">{{ cov.required }}</td>
         <td class="text-end">
           {{ cov.on_hand }}
@@ -80,12 +92,9 @@
                       title="{{ cov.fuzzy_match_type }} match: {{ cov.fuzzy_mpn }}">~{{ cov.fuzzy_mpn }}</span>
           {% endif %}
         </td>
-        <td>
-          <div class="progress" style="height: 8px;" title="{{ cov.pct }}%">
-            <div class="progress-bar
-              {% if cov.pct == 100 %}bg-success{% elif cov.pct > 0 %}bg-warning{% else %}bg-danger{% endif %}"
-              style="width: {{ cov.pct }}%"></div>
-          </div>
+        {% set qty_left = cov.on_hand - cov.required %}
+        <td class="text-end fw-medium {% if qty_left >= 0 %}text-success{% else %}text-danger{% endif %}">
+          {{ qty_left }}
         </td>
         <td class="text-end">
           <input type="number" min="0" class="qty-input inline-edit text-end" value="{{ line.quantity }}"
@@ -112,4 +121,53 @@
     {% endfor %}
   </tbody>
 </table>
+
+{# ── Export modal ── #}
+<div class="modal fade" id="exportModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Export Digi-Key CSV</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        {% if export_dropped %}
+          <div class="alert alert-warning mb-3">
+            <strong>{{ export_dropped|length }} line(s) will be excluded</strong> — no part number assigned.
+            The export will contain the remaining {{ lines|length - export_dropped|length }} line(s).
+          </div>
+          <table class="table table-sm table-bordered mb-0">
+            <thead class="table-light">
+              <tr><th>Ref</th><th>Value</th><th>Description</th><th class="text-end">Qty</th></tr>
+            </thead>
+            <tbody>
+              {% for d in export_dropped %}
+                <tr>
+                  <td class="small">{{ d.label }}</td>
+                  <td class="small">{{ d.value or '—' }}</td>
+                  <td class="small text-muted">{{ d.description or '—' }}</td>
+                  <td class="text-end small">{{ d.quantity }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="mb-0">All {{ lines|length }} line(s) have part numbers and will be included.</p>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        {% if export_dropped %}
+          <a class="btn btn-outline-warning"
+             href="{{ url_for('orders.export_excluded_csv', order_id=order.id) }}">
+            Download Excluded
+          </a>
+        {% endif %}
+        <a class="btn btn-primary" href="{{ url_for('orders.export_csv', order_id=order.id) }}">
+          Download CSV
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

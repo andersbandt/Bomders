@@ -45,6 +45,18 @@ async function deleteRow(btn) {
   }
 }
 
+// Column visibility toggles — persisted in localStorage.
+// Any <th class="col-FOO"> / <td class="col-FOO"> pair is toggled by
+// a <button class="col-toggle" data-col="FOO"> button.
+function applyCol(key, visible) {
+  document.querySelectorAll(`.col-${key}`).forEach((el) => {
+    el.style.display = visible ? "" : "none";
+  });
+  document.querySelectorAll(`.col-toggle[data-col="${key}"]`).forEach((btn) => {
+    btn.classList.toggle("active", visible);
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("input.inline-edit").forEach((el) => {
     el.addEventListener("change", () => patchField(el));
@@ -52,5 +64,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.querySelectorAll("button.delete-row").forEach((btn) => {
     btn.addEventListener("click", () => deleteRow(btn));
+  });
+
+  // Init column toggles from localStorage.
+  const seen = new Set();
+  document.querySelectorAll(".col-toggle").forEach((btn) => {
+    const key = btn.dataset.col;
+    if (!seen.has(key)) {
+      seen.add(key);
+      applyCol(key, localStorage.getItem(`col_${key}`) === "true");
+    }
+    btn.addEventListener("click", () => {
+      const nowVisible = !btn.classList.contains("active");
+      localStorage.setItem(`col_${key}`, nowVisible);
+      applyCol(key, nowVisible);
+    });
   });
 });

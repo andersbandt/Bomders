@@ -35,12 +35,16 @@
 </datalist>
 
 {% if rows %}
+  <div class="mb-2">
+    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN</button>
+  </div>
   <div class="table-responsive">
   <table class="table table-sm table-hover align-middle">
     <thead class="table-light">
       <tr>
         <th>Category</th>
         <th>MPN</th>
+        <th class="col-dk-pn">DK PN</th>
         <th>Value</th>
         <th>Footprint</th>
         <th>Manufacturer</th>
@@ -64,6 +68,7 @@
             <input type="text" class="inline-edit part-input" value="{{ part.mpn or '' }}"
                    data-url="{{ part_url }}" data-field="mpn" style="width: 11em;">
           </td>
+          <td class="col-dk-pn small text-muted">{{ part.dk_pn or '' }}</td>
           <td>
             <input type="text" class="inline-edit part-input" value="{{ part.value or '' }}"
                    data-url="{{ part_url }}" data-field="value" style="width: 7em;">

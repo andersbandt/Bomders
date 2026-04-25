@@ -58,17 +58,17 @@ def test_order_list_partial_stock(app, fixtures_dir):
 
 
 def test_csv_export_shape(app, fixtures_dir):
+    import csv, io
     project = Project(name="P")
     db.session.add(project)
     db.session.commit()
     bom = import_csv_bom(fixtures_dir / "simple_bom.csv", project=project, name="simple")
     order = generate_order_list(bom)
 
-    out = export_digikey_csv(order)
-    lines = out.strip().splitlines()
-    assert lines[0] == "Quantity,Customer Reference,Part Number"
-    # Every data row should have a MPN as the part number
-    for row in lines[1:]:
-        qty, ref, pn = row.split(",")
+    result = export_digikey_csv(order)
+    rows = list(csv.reader(io.StringIO(result.csv_text)))
+    assert rows[0] == ["Quantity", "Customer Reference", "Part Number"]
+    for qty, ref, pn in rows[1:]:
         assert int(qty) > 0
         assert pn  # non-empty
+        assert ref  # refdes or order name, never blank

@@ -12,9 +12,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ bom.name }} <small class="text-muted">v{{ bom.version }}</small></h1>
   <div class="d-flex gap-2 align-items-center">
-    <form method="POST" action="{{ url_for('orders.generate_from_bom', bom_id=bom.id) }}" class="d-flex gap-2 align-items-center">
-      <label class="mb-0 small text-muted">Boards</label>
-      <input type="number" name="board_qty" value="1" min="1" class="form-control form-control-sm" style="width: 72px;">
+    <form method="POST" action="{{ url_for('orders.generate_from_bom', bom_id=bom.id) }}">
       <button class="btn btn-success">Generate Order</button>
     </form>
     <form method="post" action="{{ url_for('projects.delete_bom', project_id=bom.project_id, bom_id=bom.id) }}"
@@ -36,6 +34,9 @@
   {% for c in categories %}<option value="{{ c }}">{% endfor %}
 </datalist>
 
+<div class="mb-2">
+  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN</button>
+</div>
 <div class="table-responsive">
 <table class="table table-sm table-hover align-middle">
   <thead class="table-light">
@@ -45,6 +46,7 @@
       <th>Value</th>
       <th>Footprint</th>
       <th>MPN</th>
+      <th class="col-dk-pn">DK PN</th>
       <th>Description</th>
       <th class="text-end">Qty</th>
       <th class="text-end">Stock</th>
@@ -76,6 +78,7 @@
           <input type="text" class="inline-edit part-input small" value="{{ p.mpn or '' }}"
                  data-url="{{ part_url }}" data-field="mpn" style="width: 11em;">
         </td>
+        <td class="col-dk-pn small text-muted">{{ p.dk_pn or '' }}</td>
         <td>
           <input type="text" class="inline-edit part-input small" value="{{ p.description or '' }}"
                  data-url="{{ part_url }}" data-field="description">

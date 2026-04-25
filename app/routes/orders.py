@@ -7,7 +7,7 @@ from flask import (
 
 from app.db import db
 from app.models import BOM, OrderLine, OrderList
-from app.services.orders import export_digikey_csv, generate_order_list
+from app.services.orders import export_digikey_csv, export_dropped_csv, export_dropped_lines, generate_order_list
 
 bp = Blueprint("orders", __name__, url_prefix="/orders", template_folder="../templates")
 
@@ -42,8 +42,10 @@ def order_detail(order_id: int):
     total_req = sum(c.required for c in coverage)
     total_have = sum(min(c.on_hand, c.required) for c in coverage)
     overall_pct = min(100, round(total_have / total_req * 100)) if total_req else 100
+    export_dropped = export_dropped_lines(order)
     return render_template("orders/detail.html", order=order, lines=lines,
-                           coverage=coverage, overall_pct=overall_pct)
+                           coverage=coverage, overall_pct=overall_pct,
+                           export_dropped=export_dropped)
 
 
 @bp.patch("/line/<int:line_id>")
@@ -73,6 +75,38 @@ def delete_order_line(line_id: int):
     return jsonify(ok=True)
 
 
+@bp.post("/<int:order_id>/set-board-qty")
+def set_board_qty(order_id: int):
+    order = db.session.get(OrderList, order_id) or abort(404)
+    try:
+        new_qty = max(1, int(request.form.get("board_qty") or 1))
+    except ValueError:
+        flash("Board quantity must be a positive integer.", "danger")
+        return redirect(url_for("orders.order_detail", order_id=order_id))
+
+    order.board_qty = new_qty
+
+    # Recalculate required_qty and shortage quantity for every line.
+    if order.bom_id:
+        from app.models import BOMLine, on_hand as _on_hand
+        bom_qtys: dict[int, int] = {
+            bl.part_id: bl.quantity
+            for bl in db.session.query(BOMLine).filter(BOMLine.bom_id == order.bom_id).all()
+        }
+        for line in list(order.lines):
+            bom_qty = bom_qtys.get(line.part_id, line.required_qty or line.quantity)
+            required = bom_qty * new_qty
+            need = max(0, required - _on_hand(line.part_id))
+            if need == 0:
+                db.session.delete(line)
+            else:
+                line.required_qty = required
+                line.quantity = need
+
+    db.session.commit()
+    return redirect(url_for("orders.order_detail", order_id=order_id))
+
+
 @bp.post("/<int:order_id>/delete")
 def delete_order(order_id: int):
     order = db.session.get(OrderList, order_id) or abort(404)
@@ -92,10 +126,19 @@ def mark_placed(order_id: int):
     return redirect(url_for("orders.order_detail", order_id=order.id))
 
 
+@bp.get("/<int:order_id>/export-excluded.csv")
+def export_excluded_csv(order_id: int):
+    order = db.session.get(OrderList, order_id) or abort(404)
+    dropped = export_dropped_lines(order)
+    fname = f"{order.name.replace(' ', '_')}_excluded.csv"
+    return Response(export_dropped_csv(order, dropped), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={fname}"})
+
+
 @bp.get("/<int:order_id>/export.csv")
 def export_csv(order_id: int):
     order = db.session.get(OrderList, order_id) or abort(404)
-    csv_text = export_digikey_csv(order)
+    result = export_digikey_csv(order)
     fname = f"{order.name.replace(' ', '_')}.csv"
-    return Response(csv_text, mimetype="text/csv",
+    return Response(result.csv_text, mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename={fname}"})

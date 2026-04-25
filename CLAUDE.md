@@ -106,7 +106,7 @@ smoke.py                 E2E driver against a live dev server
 
 ## Testing
 
-- **Unit**: `python -m pytest` — 94/94 green at v1.
+- **Unit**: `python -m pytest` — 94/94 green at v1.1.
 - **E2E**: `python smoke.py` against a running dev server (`python run.py` in another shell). Uses stdlib `urllib` + cookie jar, uploads real KiCad `.kicad_sch` and DK CSV, walks the happy path end-to-end. Use this to validate UI/route changes — pytest alone is not enough.
 
 Real fixtures for smoke testing:
@@ -130,10 +130,18 @@ Before resetting DB state mid-test: `taskkill.exe /F /IM python.exe; sleep 1; rm
   - KiCad BOM: MPN promotion from Value field; footprint normalisation to `C_0402` etc.
   - Delete for orders and BOMs (with cascade)
   - Order sync result breakdown (added / duplicate / zero-qty / no-id)
+- **Phase 3.1 (v1.1 polish):** ✅ complete.
+  - Board qty input moved to order detail page (was on BOM detail); recalculates required_qty and prunes fully-covered lines
+  - Order detail "Coverage" column replaced with "Qty Left" (signed int, green/red)
+  - DK PN column added to inventory, order detail, and BOM detail tables with toggle button (persisted in localStorage via generic `applyCol()` in `app.js`)
+  - CSV export: uses DK PN over MPN; refdes as Customer Reference; zero-qty lines excluded
+  - Export CSV now opens a Bootstrap modal showing excluded lines (value + description + qty table) with two download buttons: main CSV and excluded-rows CSV for manual part-number fill-in
+  - Delete orders (list + detail), delete BOMs (project + BOM detail)
+  - `app/services/matching.py`: `DroppedLine` dataclass, `export_dropped_lines`, `export_dropped_csv`
 - **Phase 4 (next):** candidate features:
+  - Preferred-parts list: map passive value+footprint → specific DK PN (auto-fill blanks in export)
   - Fuzzy-link UI (map `vf:…` BOM parts to inventory MPNs manually)
   - Populate MPN on house-library symbols (authoritative source: `C:/Users/ander/OneDrive/PCB_Library/`)
-  - DK API: live pricing in order export
   - Project deletion
 
 ## KiCad-side conventions (sister workspace)
