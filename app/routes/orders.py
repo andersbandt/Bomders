@@ -43,9 +43,12 @@ def order_detail(order_id: int):
     total_have = sum(min(c.on_hand, c.required) for c in coverage)
     overall_pct = min(100, round(total_have / total_req * 100)) if total_req else 100
     export_dropped = export_dropped_lines(order)
+    from app.services.orders import _refdes_map
+    refdes_by_part = _refdes_map(order)
     return render_template("orders/detail.html", order=order, lines=lines,
                            coverage=coverage, overall_pct=overall_pct,
-                           export_dropped=export_dropped)
+                           export_dropped=export_dropped,
+                           refdes_by_part=refdes_by_part)
 
 
 @bp.patch("/<int:order_id>")
@@ -128,6 +131,33 @@ def delete_order(order_id: int):
     db.session.commit()
     flash(f"Deleted order {name!r}.", "success")
     return redirect(url_for("orders.list_orders"))
+
+
+@bp.post("/<int:order_id>/enrich")
+def enrich_order(order_id: int):
+    order = db.session.get(OrderList, order_id) or abort(404)
+    parts = [line.part for line in order.lines if line.part.mpn]
+    if not parts:
+        flash("No parts with MPNs to enrich.", "warning")
+        return redirect(url_for("orders.order_detail", order_id=order_id))
+    try:
+        from app.integrations.digikey import get_dk_client
+        from app.integrations.digikey.sync import enrich_part as _enrich
+        client = get_dk_client()
+        found = updated = 0
+        for part in parts:
+            result = _enrich(part, client)
+            if result.found:
+                found += 1
+            if result.updated_fields:
+                updated += 1
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Enrich failed: {e}", "danger")
+        return redirect(url_for("orders.order_detail", order_id=order_id))
+    flash(f"Enriched {len(parts)} parts: {found} matched on DK, {updated} updated.", "success")
+    return redirect(url_for("orders.order_detail", order_id=order_id))
 
 
 @bp.post("/<int:order_id>/place")

@@ -24,6 +24,15 @@ def create_app(config_object: str | None = None) -> Flask:
     if not app.config.get("TESTING"):
         with app.app_context():
             db.create_all()
+            # Add columns introduced after initial create_all (SQLite doesn't support IF NOT EXISTS)
+            for stmt in [
+                "ALTER TABLE parts ADD COLUMN dk_pn_ct VARCHAR(128)",
+            ]:
+                try:
+                    db.session.execute(db.text(stmt))
+                    db.session.commit()
+                except Exception:
+                    db.session.rollback()
 
     app.jinja_env.globals["zip"] = zip
 

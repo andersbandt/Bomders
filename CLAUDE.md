@@ -52,16 +52,19 @@ app/
       sync.py            enrich_part(), sync_orders() — writes Part + InventoryLedger rows
   services/
     inventory.py         adjust / set_on_hand helpers
-    orders.py            compute_shortages, generate_order_list (board_qty multiplier)
+    orders.py            compute_shortages, generate_order_list (board_qty multiplier),
+                         export_digikey_csv (4-col: Qty / Customer Ref / DK PN / MPN)
     matching.py          fuzzy MPN matching for order coverage (prefix + edit-distance)
   routes/
     projects.py          Projects, BOM upload/delete, BOM line inline-edit
     inventory.py         Inventory list, DK CSV upload, bulk delete (remove mode)
-    orders.py            Order list/detail/delete, mark-placed, CSV export
+    orders.py            Order list/detail/delete, mark-placed, CSV export,
+                         enrich_order (enriches just that order's parts, redirects back)
     digikey.py           DK status page, sync-orders, enrich-part, enrich-all
   static/, templates/
-migrations/              Alembic
-tests/                   pytest (94 green as of v1)
+migrations/              Alembic (not yet used — schema managed via db.create_all +
+                         startup ALTER TABLE in app/__init__.py)
+tests/                   pytest (94 green as of v1.3)
 run.py                   Dev server entrypoint
 smoke.py                 E2E driver against a live dev server
 ```
@@ -97,16 +100,22 @@ smoke.py                 E2E driver against a live dev server
 }
 ```
 
-- **Product Info V4**: `POST /products/v4/search/keyword` — used by enrich-part and enrich-all to fill `dk_pn`, `description`, `manufacturer`, `datasheet_url`, `stock_live`, `price_live`.
+- **Product Info V4**: `POST /products/v4/search/keyword` — used by enrich-part and enrich-all to fill `dk_pn`, `dk_pn_ct`, `description`, `manufacturer`, `datasheet_url`, `stock_live`, `price_live`, and `value` (Resistance/Capacitance/Inductance from Parameters array).
 - **Order Status V4**: `GET /orderstatus/v4/orders` — requires `X-DIGIKEY-Account-Id` header for 2-legged auth. Paginated at 25 orders/page. Navigates `Orders → SalesOrders → LineItems`. Falls back to DK PN when MPN is blank.
+- **Cut-tape PN** (`dk_pn_ct`): extracted from `ProductVariations[].PackageType.Name` (matches "cut tape"). CSV export prefers `dk_pn_ct` → `dk_pn` → `mpn`. Always overwritten on re-enrich.
+- **Enrich false-positive guard**: `product_by_mpn` requires either an exact MPN match or ≥4-char prefix overlap with the result MPN. Prevents generic values like "Red" or "FUSE" from matching random DK parts. Those words are also in `_GENERIC_VALUE_WORDS` so they never get promoted to MPN at import time.
 
 ### Category classifier
 
 `app/classify.py` (~25 keyword rules) runs at import time and writes `Part.category` **only when empty**, so manual edits persist across re-imports. Parts with blank descriptions often go unclassified; footprint-prefix fallback catches most passives but not ICs.
 
+## Schema migrations
+
+No Alembic migrations exist yet. New columns are added via startup `ALTER TABLE` statements in `app/__init__.py` (inside the `db.create_all()` block, wrapped in try/except so they're no-ops on fresh DBs). Add new columns there, not via `flask db migrate`.
+
 ## Testing
 
-- **Unit**: `python -m pytest` — 94/94 green at v1.1.
+- **Unit**: `python -m pytest` — 94/94 green at v1.3.
 - **E2E**: `python smoke.py` against a running dev server (`python run.py` in another shell). Uses stdlib `urllib` + cookie jar, uploads real KiCad `.kicad_sch` and DK CSV, walks the happy path end-to-end. Use this to validate UI/route changes — pytest alone is not enough.
 
 Real fixtures for smoke testing:
@@ -138,8 +147,19 @@ Before resetting DB state mid-test: `taskkill.exe /F /IM python.exe; sleep 1; rm
   - Export CSV now opens a Bootstrap modal showing excluded lines (value + description + qty table) with two download buttons: main CSV and excluded-rows CSV for manual part-number fill-in
   - Delete orders (list + detail), delete BOMs (project + BOM detail)
   - `app/services/matching.py`: `DroppedLine` dataclass, `export_dropped_lines`, `export_dropped_csv`
+- **Phase 3.2 (v1.3):** ✅ complete. First successful real-world orders placed via Digi-Key cart upload.
+  - Cut-tape DK PN (`dk_pn_ct`) — extracted from `ProductVariations` on enrich; always preferred in export
+  - "Export PN" column in order detail with source badge (CT / T&R / MPN / no PN) showing exactly what will land in CSV
+  - "Enrich Parts" button on order detail page (enriches just that order's parts, no need to visit DK page)
+  - CSV export now 4 columns: Quantity / Customer Reference / DigiKey Part Number / Manufacturer Part Number
+  - Refdes ("Ref") column visible in order detail table
+  - Footprint column toggleable on all three tables (order detail, inventory, BOM detail)
+  - R/C/L values extracted from DK `Parameters` array and written to `Part.value` when blank
+  - `_GENERIC_VALUE_WORDS` expanded: colors (red, green, blue…), fuse, wire, jumper, connector, etc.
+  - `product_by_mpn` false-positive guard: ≥4-char prefix overlap required for fallback matches
+  - `instance/` directory removed from git tracking (was accidentally committed early on)
 - **Phase 4 (next):** candidate features:
-  - Preferred-parts list: map passive value+footprint → specific DK PN (auto-fill blanks in export)
+  - Preferred-parts list: map passive value+footprint → specific DK PN (auto-fill blanks in export — key missing piece for R/C passives)
   - Fuzzy-link UI (map `vf:…` BOM parts to inventory MPNs manually)
   - Populate MPN on house-library symbols (authoritative source: `C:/Users/ander/OneDrive/PCB_Library/`)
   - Project deletion

@@ -67,8 +67,8 @@ def test_csv_export_shape(app, fixtures_dir):
 
     result = export_digikey_csv(order)
     rows = list(csv.reader(io.StringIO(result.csv_text)))
-    assert rows[0] == ["Quantity", "Customer Reference", "Part Number"]
-    for qty, ref, pn in rows[1:]:
+    assert rows[0] == ["Quantity", "Customer Reference", "DigiKey Part Number", "Manufacturer Part Number"]
+    for qty, ref, pn, mpn in rows[1:]:
         assert int(qty) > 0
         assert pn  # non-empty
         assert ref  # refdes or order name, never blank

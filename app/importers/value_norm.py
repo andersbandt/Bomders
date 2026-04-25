@@ -117,8 +117,15 @@ def is_flag_value(value: str | None) -> bool:
 
 # Generic schematic placeholders that are never MPNs.
 _GENERIC_VALUE_WORDS: frozenset[str] = frozenset({
+    # schematic placeholders
     "r", "c", "l", "d", "led", "q", "sw", "tp", "testpoint", "ant",
     "dnp", "nc", "tbd", "tba", "n/a", "na", "x", "?", "q_nmos",
+    # colors (LED / wire / marker values)
+    "red", "green", "blue", "yellow", "white", "orange", "purple",
+    "black", "brown", "pink", "violet", "amber",
+    # generic component descriptors that aren't real MPNs
+    "fuse", "wire", "jumper", "header", "shield", "logo", "mount",
+    "screw", "nut", "standoff", "spacer", "conn", "connector",
 })
 
 

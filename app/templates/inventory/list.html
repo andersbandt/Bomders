@@ -36,6 +36,7 @@
 
 {% if rows %}
   <div class="mb-2">
+    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="footprint">Footprint</button>
     <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN</button>
   </div>
   <div class="table-responsive">
@@ -46,7 +47,7 @@
         <th>MPN</th>
         <th class="col-dk-pn">DK PN</th>
         <th>Value</th>
-        <th>Footprint</th>
+        <th class="col-footprint">Footprint</th>
         <th>Manufacturer</th>
         <th class="text-end">On hand</th>
         <th class="text-end">DK stock</th>
@@ -73,7 +74,7 @@
             <input type="text" class="inline-edit part-input" value="{{ part.value or '' }}"
                    data-url="{{ part_url }}" data-field="value" style="width: 7em;">
           </td>
-          <td>
+          <td class="col-footprint">
             <input type="text" class="inline-edit part-input small" value="{{ part.footprint or '' }}"
                    data-url="{{ part_url }}" data-field="footprint" style="width: 14em;">
           </td>

@@ -89,7 +89,7 @@ def export_dropped_lines(order: OrderList) -> list[DroppedLine]:
     for line in sorted(order.lines, key=lambda l: (l.part.value or "", l.part.description or "")):
         if line.quantity <= 0:
             continue
-        if not (line.vendor_pn or line.part.dk_pn or line.part.mpn):
+        if not (line.vendor_pn or line.part.dk_pn_ct or line.part.dk_pn or line.part.mpn):
             ref = refdes_by_part.get(line.part_id)
             label = ref or line.part.value or f"part {line.part_id}"
             dropped.append(DroppedLine(
@@ -105,9 +105,9 @@ def export_dropped_csv(order: OrderList, dropped: list[DroppedLine]) -> str:
     """CSV of excluded lines in the same format as the main export, Part Number left blank."""
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["Quantity", "Customer Reference", "Part Number"])
+    writer.writerow(["Quantity", "Customer Reference", "DigiKey Part Number", "Manufacturer Part Number"])
     for d in dropped:
-        writer.writerow([d.quantity, d.label, ""])
+        writer.writerow([d.quantity, d.label, "", ""])
     return buf.getvalue()
 
 
@@ -115,13 +115,14 @@ def export_digikey_csv(order: OrderList) -> ExportResult:
     refdes_by_part = _refdes_map(order)
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["Quantity", "Customer Reference", "Part Number"])
+    writer.writerow(["Quantity", "Customer Reference", "DigiKey Part Number", "Manufacturer Part Number"])
     dropped: list[str] = []
 
     for line in sorted(order.lines, key=lambda l: (l.part.mpn or "", l.part.value or "")):
         if line.quantity <= 0:
             continue
-        pn = line.vendor_pn or line.part.dk_pn or line.part.mpn or ""
+        pn = line.vendor_pn or line.part.dk_pn_ct or line.part.dk_pn or line.part.mpn or ""
+        mpn = line.part.mpn or ""
         ref = refdes_by_part.get(line.part_id) or order.name
         if not pn:
             label = refdes_by_part.get(line.part_id) or line.part.value or f"part {line.part_id}"
@@ -132,6 +133,6 @@ def export_digikey_csv(order: OrderList) -> ExportResult:
                 quantity=line.quantity,
             ))
             continue
-        writer.writerow([line.quantity, ref, pn])
+        writer.writerow([line.quantity, ref, pn, mpn])
 
     return ExportResult(csv_text=buf.getvalue(), dropped=dropped)

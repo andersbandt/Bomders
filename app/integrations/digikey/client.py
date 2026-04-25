@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Any
 
 import requests
@@ -36,15 +37,27 @@ class DKClient:
         return resp.json().get("Products", [])
 
     def product_by_mpn(self, mpn: str) -> dict | None:
-        """Returns the best product match for a given MPN, or None."""
+        """Returns the best product match for a given MPN, or None.
+
+        Requires either an exact MPN match or a prefix overlap of at least 4
+        characters to avoid false positives on generic values like 'Red' or 'FUSE'.
+        """
         results = self.search_products(mpn, limit=5)
         if not results:
             return None
         mpn_upper = mpn.upper()
+        # Exact match first
         for p in results:
             if (p.get("ManufacturerProductNumber") or "").upper() == mpn_upper:
                 return p
-        return results[0]
+        # Accept a fallback only if there's a meaningful prefix overlap (handles
+        # minor DK vs mfr MPN formatting differences, blocks single-word false hits)
+        for p in results:
+            result_mpn = (p.get("ManufacturerProductNumber") or "").upper()
+            overlap = len(os.path.commonprefix([mpn_upper, result_mpn]))
+            if overlap >= 4:
+                return p
+        return None
 
     # ── Order Status V4 ────────────────────────────────────────────────────
 

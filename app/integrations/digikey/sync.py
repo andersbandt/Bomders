@@ -32,6 +32,30 @@ class OrderSyncResult:
         return self.skipped_duplicate + self.skipped_zero_qty + self.skipped_no_id
 
 
+def _extract_cut_tape_pn(product: dict) -> str | None:
+    """Return the cut-tape DK PN from ProductVariations, or None if not present."""
+    for v in product.get("ProductVariations") or []:
+        pkg = v.get("PackageType") or {}
+        name = (pkg.get("Name") or "").lower()
+        if "cut tape" in name:
+            return v.get("DigiKeyProductNumber") or None
+    return None
+
+
+def _extract_value(product: dict) -> str | None:
+    """Pull a human-readable value (e.g. '10 kOhms', '100 nF') from DK Parameters."""
+    params = {
+        (p.get("ParameterText") or ""): (p.get("ValueText") or "")
+        for p in (product.get("Parameters") or [])
+    }
+    return (
+        params.get("Resistance")
+        or params.get("Capacitance")
+        or params.get("Inductance")
+        or None
+    )
+
+
 def _parse_product(product: dict) -> dict:
     """Normalize a DK product dict into flat fields we care about."""
     desc_block = product.get("Description") or {}
@@ -48,11 +72,13 @@ def _parse_product(product: dict) -> dict:
 
     return {
         "dk_pn": product.get("DigiKeyProductNumber") or product.get("DigiKeyPartNumber"),
+        "dk_pn_ct": _extract_cut_tape_pn(product),
         "manufacturer": mfr_name,
         "description": desc_text,
         "datasheet_url": product.get("DatasheetUrl") or None,
         "stock_live": product.get("QuantityAvailable"),
         "price_live": float(unit_price) if unit_price is not None else None,
+        "value": _extract_value(product),
     }
 
 
@@ -71,7 +97,7 @@ def enrich_part(part: Part, client: DKClient) -> EnrichResult:
     for field_name, new_val in parsed.items():
         if new_val is None:
             continue
-        if field_name in ("stock_live", "price_live", "dk_pn"):
+        if field_name in ("stock_live", "price_live", "dk_pn", "dk_pn_ct"):
             # Always overwrite live data fields
             if getattr(part, field_name) != new_val:
                 setattr(part, field_name, new_val)
