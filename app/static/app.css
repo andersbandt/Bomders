@@ -1,17 +1,387 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap');
+
+/* ── Color tokens ── */
+:root {
+  --purple:        #6B3FA0;
+  --purple-dark:   #2D1B4E;
+  --purple-mid:    #4E2D80;
+  --purple-light:  #EDE5FF;
+  --purple-xlight: #F7F3FF;
+  --salmon:        #E8735A;
+  --salmon-mid:    #C95A42;
+  --salmon-light:  #FDEEE9;
+  --blue:          #2E7CE6;
+  --blue-light:    #E5F0FF;
+  --gray-50:       #F8F7FA;
+  --gray-100:      #F0EDF6;
+  --gray-200:      #E0DAF0;
+  --gray-400:      #A89EC0;
+  --gray-500:      #7A7090;
+  --gray-700:      #48425E;
+  --gray-900:      #1A1628;
+  --white:         #FFFFFF;
+  --green:         #2D9E6B;
+  --green-light:   #E3F7EE;
+  --amber:         #C97A0A;
+  --amber-light:   #FEF3DC;
+}
+
+/* ── Bootstrap variable overrides ── */
+:root {
+  --bs-primary:         var(--purple);
+  --bs-primary-rgb:     107, 63, 160;
+  --bs-secondary:       var(--gray-500);
+  --bs-secondary-rgb:   122, 112, 144;
+  --bs-success:         var(--green);
+  --bs-success-rgb:     45, 158, 107;
+  --bs-danger:          var(--salmon);
+  --bs-danger-rgb:      232, 115, 90;
+  --bs-warning:         var(--amber);
+  --bs-warning-rgb:     201, 122, 10;
+  --bs-info:            var(--blue);
+  --bs-info-rgb:        46, 124, 230;
+  --bs-body-font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  --bs-body-color:      var(--gray-900);
+  --bs-body-bg:         var(--gray-50);
+  --bs-border-color:    var(--gray-200);
+  --bs-link-color:      var(--blue);
+  --bs-link-color-rgb:  46, 124, 230;
+  --bs-link-hover-color: var(--purple);
+  --bs-border-radius:   4px;
+}
+
+/* ── Base ── */
+body {
+  font-size: 0.9rem;
+}
+
+code, pre {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* ── Navbar ── */
+.navbar.bg-dark {
+  background-color: var(--purple-dark) !important;
+  border-top: 3px solid var(--salmon);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.navbar-brand {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  color: var(--salmon) !important;
+}
+.navbar-brand:hover { color: #f0967e !important; }
+
+.navbar .nav-link {
+  color: rgba(255,255,255,0.6) !important;
+  font-size: 0.875rem;
+  padding: 0.35rem 0.8rem !important;
+  border-radius: 4px;
+  transition: background 0.12s, color 0.12s;
+}
+.navbar .nav-link:hover {
+  color: #fff !important;
+  background: rgba(255,255,255,0.09);
+}
+.navbar .nav-link.active {
+  color: #fff !important;
+  background: var(--purple-mid);
+}
+
+/* ── Headings ── */
+h1, .h1, h2, .h2, h3, .h3, h4, .h4 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--gray-900);
+}
+
+/* ── Breadcrumb ── */
+.breadcrumb { font-size: 0.82rem; }
+.breadcrumb-item a {
+  color: var(--blue);
+  text-decoration: none;
+}
+.breadcrumb-item a:hover {
+  color: var(--purple);
+  text-decoration: underline;
+}
+.breadcrumb-item.active { color: var(--gray-500); }
+.breadcrumb-item + .breadcrumb-item::before { color: var(--gray-400); }
+
+/* ── Buttons ── */
+.btn-primary {
+  --bs-btn-color:              #fff;
+  --bs-btn-bg:                 var(--purple);
+  --bs-btn-border-color:       var(--purple);
+  --bs-btn-hover-color:        #fff;
+  --bs-btn-hover-bg:           var(--purple-mid);
+  --bs-btn-hover-border-color: var(--purple-mid);
+  --bs-btn-active-bg:          var(--purple-dark);
+  --bs-btn-active-border-color: var(--purple-dark);
+  --bs-btn-focus-shadow-rgb:   107, 63, 160;
+}
+.btn-outline-primary {
+  --bs-btn-color:              var(--purple);
+  --bs-btn-border-color:       var(--purple);
+  --bs-btn-hover-color:        #fff;
+  --bs-btn-hover-bg:           var(--purple);
+  --bs-btn-hover-border-color: var(--purple);
+  --bs-btn-focus-shadow-rgb:   107, 63, 160;
+}
+.btn-danger {
+  --bs-btn-color:              #fff;
+  --bs-btn-bg:                 var(--salmon);
+  --bs-btn-border-color:       var(--salmon);
+  --bs-btn-hover-color:        #fff;
+  --bs-btn-hover-bg:           var(--salmon-mid);
+  --bs-btn-hover-border-color: var(--salmon-mid);
+  --bs-btn-focus-shadow-rgb:   232, 115, 90;
+}
+.btn-outline-danger {
+  --bs-btn-color:              var(--salmon);
+  --bs-btn-border-color:       var(--salmon);
+  --bs-btn-hover-color:        #fff;
+  --bs-btn-hover-bg:           var(--salmon);
+  --bs-btn-hover-border-color: var(--salmon);
+  --bs-btn-focus-shadow-rgb:   232, 115, 90;
+}
+.btn-success {
+  --bs-btn-color:              #fff;
+  --bs-btn-bg:                 var(--green);
+  --bs-btn-border-color:       var(--green);
+  --bs-btn-hover-bg:           #228055;
+  --bs-btn-hover-border-color: #228055;
+  --bs-btn-focus-shadow-rgb:   45, 158, 107;
+}
+.btn-outline-secondary {
+  --bs-btn-color:              var(--gray-700);
+  --bs-btn-border-color:       var(--gray-200);
+  --bs-btn-hover-color:        var(--gray-900);
+  --bs-btn-hover-bg:           var(--gray-100);
+  --bs-btn-hover-border-color: var(--gray-400);
+}
+.btn-outline-warning {
+  --bs-btn-color:              var(--amber);
+  --bs-btn-border-color:       var(--amber);
+  --bs-btn-hover-color:        #fff;
+  --bs-btn-hover-bg:           var(--amber);
+  --bs-btn-hover-border-color: var(--amber);
+}
+.btn-warning {
+  --bs-btn-color:              #fff;
+  --bs-btn-bg:                 var(--amber);
+  --bs-btn-border-color:       var(--amber);
+}
+
+/* ── Tables ── */
+.table {
+  --bs-table-color:        var(--gray-900);
+  --bs-table-bg:           var(--white);
+  --bs-table-border-color: var(--gray-200);
+  --bs-table-hover-bg:     var(--purple-xlight);
+  --bs-table-hover-color:  var(--gray-900);
+}
+.table thead th {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  background: var(--gray-100);
+  border-bottom: 2px solid var(--gray-200);
+  padding: 0.55rem 0.75rem;
+}
+.table td {
+  padding: 0.42rem 0.75rem;
+  vertical-align: middle;
+}
+.table-light {
+  --bs-table-bg:    var(--gray-100);
+  --bs-table-color: var(--gray-500);
+}
+
+/* ── Cards ── */
+.card {
+  border: 1px solid var(--gray-200);
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(45, 27, 78, 0.05);
+}
+.card-header {
+  background: var(--gray-100);
+  border-bottom: 1px solid var(--gray-200);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--gray-700);
+  padding: 0.6rem 1rem;
+}
+.card-body { padding: 1rem; }
+
+/* ── Badges ── */
+.badge.bg-success    { background-color: var(--green) !important; }
+.badge.bg-danger     { background-color: var(--salmon) !important; }
+.badge.bg-warning    { background-color: var(--amber) !important; color: #fff !important; }
+.badge.bg-primary    { background-color: var(--purple) !important; }
+.badge.bg-secondary  { background-color: var(--gray-400) !important; }
+.badge.text-bg-secondary {
+  background-color: var(--gray-200) !important;
+  color: var(--gray-700) !important;
+}
+
+/* ── Alerts ── */
+.alert-light {
+  background: var(--gray-100);
+  border-color: var(--gray-200);
+  color: var(--gray-700);
+}
+.alert-warning {
+  background: var(--amber-light);
+  border-color: #e09030;
+  color: #704000;
+}
+.alert-danger {
+  background: var(--salmon-light);
+  border-color: var(--salmon);
+  color: #7A2A18;
+}
+.alert-success {
+  background: var(--green-light);
+  border-color: var(--green);
+  color: #155C3A;
+}
+
+/* ── Form controls ── */
+.form-control, .form-select {
+  border-color: var(--gray-200);
+  background-color: var(--white);
+  color: var(--gray-900);
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 0.2rem rgba(107, 63, 160, 0.15);
+}
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--gray-700);
+  margin-bottom: 0.3rem;
+}
+.form-text { color: var(--gray-500); font-size: 0.78rem; }
+
+/* ── Input groups ── */
+.input-group-text {
+  background: var(--gray-100);
+  border-color: var(--gray-200);
+  color: var(--gray-500);
+}
+
+/* ── Modals ── */
+.modal-header {
+  background: var(--gray-100);
+  border-bottom: 1px solid var(--gray-200);
+  padding: 0.75rem 1rem;
+}
+.modal-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--gray-900);
+}
+.modal-footer {
+  background: var(--gray-50);
+  border-top: 1px solid var(--gray-200);
+  padding: 0.65rem 1rem;
+}
+.modal-content {
+  border: 1px solid var(--gray-200);
+  box-shadow: 0 8px 32px rgba(45, 27, 78, 0.15);
+}
+.btn-close { opacity: 0.4; }
+.btn-close:hover { opacity: 0.75; }
+
+/* ── Progress bars ── */
+.progress {
+  background: var(--gray-200);
+  border-radius: 3px;
+}
+.progress-bar { background-color: var(--purple); }
+.progress-bar.bg-success { background-color: var(--green) !important; }
+.progress-bar.bg-warning { background-color: var(--amber) !important; }
+.progress-bar.bg-danger  { background-color: var(--salmon) !important; }
+
+/* ── Inline edit inputs ── */
 .inline-edit {
-  padding: 0.2em 0.4em;
-  border: 1px solid #ced4da;
-  background: #fff;
+  padding: 0.2em 0.35em;
+  border: 1px solid transparent;
+  background: transparent;
   border-radius: 3px;
   font: inherit;
+  font-size: inherit;
+  color: inherit;
+  transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
 }
-.inline-edit:hover { border-color: #adb5bd; }
-.inline-edit:focus { border-color: #0d6efd; box-shadow: 0 0 0 0.15rem rgba(13,110,253,.2); outline: none; }
-.qty-input { width: 5em; }
+.inline-edit:hover {
+  border-color: var(--gray-200);
+  background: var(--white);
+}
+.inline-edit:focus {
+  border-color: var(--purple);
+  background: var(--white);
+  box-shadow: 0 0 0 0.15rem rgba(107, 63, 160, 0.14);
+  outline: none;
+}
+.qty-input   { width: 5em; }
 .notes-input { width: 100%; min-width: 8em; }
-.part-input { width: 100%; min-width: 6em; }
-.flash-saved { background: #d1e7dd !important; transition: background 0.3s; }
-.flash-error { background: #f8d7da !important; }
-.refdes-cell { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 0.85em; }
-.shortage-zero { color: #6c757d; }
-.shortage-nonzero { font-weight: 600; color: #dc3545; }
+.part-input  { width: 100%; min-width: 6em; }
+
+/* ── Flash feedback ── */
+.flash-saved { background: var(--purple-light) !important; transition: background 0.4s; }
+.flash-error { background: var(--salmon-light) !important; }
+
+/* ── Refdes ── */
+.refdes-cell {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.78em;
+  color: var(--gray-500);
+}
+
+/* ── Shortage colors ── */
+.shortage-zero    { color: var(--gray-400); }
+.shortage-nonzero { font-weight: 600; color: var(--salmon); }
+
+/* ── Column toggle buttons ── */
+.col-toggle {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 3px;
+  border-color: var(--gray-200);
+  color: var(--gray-500);
+  background: var(--white);
+  transition: all 0.12s;
+}
+.col-toggle:hover {
+  border-color: var(--purple);
+  color: var(--purple);
+  background: var(--purple-xlight);
+}
+.col-toggle.active {
+  background: var(--purple-light) !important;
+  border-color: var(--purple) !important;
+  color: var(--purple) !important;
+}
+
+/* ── Text utilities ── */
+.text-muted { color: var(--gray-400) !important; }
+.text-success { color: var(--green) !important; }
+.text-danger  { color: var(--salmon) !important; }
+
+/* ── Checkbox styling ── */
+.form-check-input:checked {
+  background-color: var(--purple);
+  border-color: var(--purple);
+}
+.form-check-input:focus {
+  box-shadow: 0 0 0 0.2rem rgba(107, 63, 160, 0.15);
+  border-color: var(--purple);
+}

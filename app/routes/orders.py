@@ -48,6 +48,19 @@ def order_detail(order_id: int):
                            export_dropped=export_dropped)
 
 
+@bp.patch("/<int:order_id>")
+def patch_order(order_id: int):
+    order = db.session.get(OrderList, order_id) or abort(404)
+    payload = request.get_json(silent=True) or {}
+    if "name" in payload:
+        name = (payload["name"] or "").strip()
+        if not name:
+            return jsonify(error="name cannot be blank"), 400
+        order.name = name
+    db.session.commit()
+    return jsonify(ok=True)
+
+
 @bp.patch("/line/<int:line_id>")
 def patch_order_line(line_id: int):
     line = db.session.get(OrderLine, line_id) or abort(404)
@@ -126,19 +139,26 @@ def mark_placed(order_id: int):
     return redirect(url_for("orders.order_detail", order_id=order.id))
 
 
+def _ascii_filename(name: str) -> str:
+    """Make a filename safe for a quoted Content-Disposition filename parameter."""
+    ascii_name = name.encode("ascii", "ignore").decode("ascii")
+    # Strip chars that would break a quoted-string value
+    return ascii_name.replace("\\", "").replace('"', "").replace(" ", "_")
+
+
 @bp.get("/<int:order_id>/export-excluded.csv")
 def export_excluded_csv(order_id: int):
     order = db.session.get(OrderList, order_id) or abort(404)
     dropped = export_dropped_lines(order)
-    fname = f"{order.name.replace(' ', '_')}_excluded.csv"
+    fname = f"{_ascii_filename(order.name)}_excluded.csv"
     return Response(export_dropped_csv(order, dropped), mimetype="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename={fname}"})
+                    headers={"Content-Disposition": f'attachment; filename="{fname}"'})
 
 
 @bp.get("/<int:order_id>/export.csv")
 def export_csv(order_id: int):
     order = db.session.get(OrderList, order_id) or abort(404)
     result = export_digikey_csv(order)
-    fname = f"{order.name.replace(' ', '_')}.csv"
+    fname = f"{_ascii_filename(order.name)}.csv"
     return Response(result.csv_text, mimetype="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename={fname}"})
+                    headers={"Content-Disposition": f'attachment; filename="{fname}"'})

@@ -10,7 +10,11 @@
 
 <div class="d-flex justify-content-between align-items-center mb-2">
   <div>
-    <h1 class="h3 mb-0">{{ order.name }}</h1>
+    <h1 class="h3 mb-0">
+      <input type="text" class="inline-edit" value="{{ order.name }}"
+             data-url="{{ url_for('orders.patch_order', order_id=order.id) }}"
+             data-field="name" style="width: 22em; font-size: inherit; font-weight: inherit;">
+    </h1>
     <div class="text-muted small">
       {% if order.status == 'placed' %}
         <span class="badge bg-success">placed</span>
