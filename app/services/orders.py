@@ -89,7 +89,7 @@ def export_dropped_lines(order: OrderList) -> list[DroppedLine]:
     for line in sorted(order.lines, key=lambda l: (l.part.value or "", l.part.description or "")):
         if line.quantity <= 0:
             continue
-        if not (line.vendor_pn or line.part.dk_pn_ct or line.part.dk_pn or line.part.mpn):
+        if not (line.vendor_pn or line.part.dk_pn_ct or line.part.dk_pn or line.part.preferred_dk_pn or line.part.mpn):
             ref = refdes_by_part.get(line.part_id)
             label = ref or line.part.value or f"part {line.part_id}"
             dropped.append(DroppedLine(
@@ -121,7 +121,7 @@ def export_digikey_csv(order: OrderList) -> ExportResult:
     for line in sorted(order.lines, key=lambda l: (l.part.mpn or "", l.part.value or "")):
         if line.quantity <= 0:
             continue
-        pn = line.vendor_pn or line.part.dk_pn_ct or line.part.dk_pn or line.part.mpn or ""
+        pn = line.vendor_pn or line.part.dk_pn_ct or line.part.dk_pn or line.part.preferred_dk_pn or line.part.mpn or ""
         mpn = line.part.mpn or ""
         ref = refdes_by_part.get(line.part_id) or order.name
         if not pn:

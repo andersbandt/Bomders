@@ -45,10 +45,13 @@ def order_detail(order_id: int):
     export_dropped = export_dropped_lines(order)
     from app.services.orders import _refdes_map
     refdes_by_part = _refdes_map(order)
+    line_costs = {line.id: round((line.part.price_live or 0) * line.quantity, 2) for line in lines}
+    total_cost = round(sum(line_costs.values()), 2)
     return render_template("orders/detail.html", order=order, lines=lines,
                            coverage=coverage, overall_pct=overall_pct,
                            export_dropped=export_dropped,
-                           refdes_by_part=refdes_by_part)
+                           refdes_by_part=refdes_by_part,
+                           line_costs=line_costs, total_cost=total_cost)
 
 
 @bp.patch("/<int:order_id>")

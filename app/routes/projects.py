@@ -56,6 +56,19 @@ def project_detail(project_id: int):
     return render_template("projects/detail.html", project=project, boms=boms)
 
 
+@bp.post("/<int:project_id>/delete")
+def delete_project(project_id: int):
+    project = db.session.get(Project, project_id) or abort(404)
+    name = project.name
+    # Delete associated orders first (not cascade-linked in the model)
+    from app.models import OrderList
+    db.session.query(OrderList).filter(OrderList.project_id == project_id).delete()
+    db.session.delete(project)
+    db.session.commit()
+    flash(f"Deleted project {name!r} and all its BOMs and orders.", "success")
+    return redirect(url_for("projects.list_projects"))
+
+
 @bp.post("/<int:project_id>/upload")
 def upload_bom(project_id: int):
     project = db.session.get(Project, project_id) or abort(404)
@@ -139,7 +152,7 @@ def delete_bom_line(line_id: int):
 
 # Fields editable on a Part via the inline-edit UI. MPN is handled specially because
 # it's part of the identity key — editing it may require rekeying.
-_PART_TEXT_FIELDS = ("manufacturer", "value", "footprint", "description", "category", "datasheet_url", "notes")
+_PART_TEXT_FIELDS = ("manufacturer", "value", "footprint", "description", "category", "datasheet_url", "notes", "preferred_dk_pn")
 
 
 @bp.patch("/part/<int:part_id>")

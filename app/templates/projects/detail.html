@@ -8,8 +8,16 @@
   </ol>
 </nav>
 
-<h1 class="h3 mb-3">{{ project.name }}</h1>
-{% if project.notes %}<p class="text-muted">{{ project.notes }}</p>{% endif %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ project.name }}</h1>
+    {% if project.notes %}<p class="text-muted mb-0">{{ project.notes }}</p>{% endif %}
+  </div>
+  <form method="POST" action="{{ url_for('projects.delete_project', project_id=project.id) }}"
+        onsubmit="return confirm('Delete project {{ project.name|e }} and all its BOMs and orders?')">
+    <button class="btn btn-outline-danger btn-sm">Delete Project</button>
+  </form>
+</div>
 
 <div class="card mb-4">
   <div class="card-header">Import BOM</div>

@@ -27,6 +27,7 @@ def create_app(config_object: str | None = None) -> Flask:
             # Add columns introduced after initial create_all (SQLite doesn't support IF NOT EXISTS)
             for stmt in [
                 "ALTER TABLE parts ADD COLUMN dk_pn_ct VARCHAR(128)",
+                "ALTER TABLE parts ADD COLUMN preferred_dk_pn VARCHAR(128)",
             ]:
                 try:
                     db.session.execute(db.text(stmt))

@@ -24,6 +24,7 @@
       · {{ lines|length }} lines
       · {{ order.board_qty }}× boards
       · created {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at else '' }}
+      {% if total_cost %} · est. <strong>${{ '%.2f' % total_cost }}</strong>{% endif %}
     </div>
   </div>
   <div class="d-flex gap-2 align-items-center">
@@ -52,6 +53,8 @@
 <div class="mb-2">
   <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="footprint">Footprint</button>
   <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN (T&amp;R)</button>
+  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="pref-pn">Pref. PN</button>
+  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="cost">Cost</button>
 </div>
 
 {# ── Overall coverage bar ── #}
@@ -76,10 +79,12 @@
       <th class="col-footprint">Footprint</th>
       <th class="col-dk-pn">DK PN (T&amp;R)</th>
       <th>Export PN</th>
+      <th class="col-pref-pn">Pref. PN</th>
       <th class="text-end">Required</th>
       <th class="text-end">On Hand</th>
       <th class="text-end">Qty Left</th>
       <th class="text-end">Need</th>
+      <th class="col-cost text-end">Cost</th>
       <th>Vendor</th>
       <th>Vendor PN</th>
       <th>Notes</th>
@@ -95,18 +100,30 @@
         <td class="col-footprint small">{{ line.part.footprint or '' }}</td>
         <td class="col-dk-pn small text-muted">{{ line.part.dk_pn or '' }}</td>
         <td class="small">
-          {% if line.part.dk_pn_ct %}
+          {% if line.vendor_pn %}
+            {{ line.vendor_pn }}
+            <span class="badge text-bg-primary" style="font-size:0.65em;">VPN</span>
+          {% elif line.part.dk_pn_ct %}
             {{ line.part.dk_pn_ct }}
             <span class="badge text-bg-success" style="font-size:0.65em;">CT</span>
           {% elif line.part.dk_pn %}
             {{ line.part.dk_pn }}
             <span class="badge text-bg-warning" style="font-size:0.65em;">T&amp;R</span>
+          {% elif line.part.preferred_dk_pn %}
+            {{ line.part.preferred_dk_pn }}
+            <span class="badge text-bg-info" style="font-size:0.65em;">PREF</span>
           {% elif line.part.mpn %}
             {{ line.part.mpn }}
             <span class="badge text-bg-secondary" style="font-size:0.65em;">MPN</span>
           {% else %}
             <span class="badge text-bg-danger" style="font-size:0.65em;">no PN</span>
           {% endif %}
+        </td>
+        <td class="col-pref-pn">
+          <input type="text" class="notes-input inline-edit" value="{{ line.part.preferred_dk_pn or '' }}"
+                 style="width: 12em;"
+                 data-url="{{ url_for('projects.patch_part', part_id=line.part.id) }}"
+                 data-field="preferred_dk_pn">
         </td>
         <td class="text-end">{{ cov.required }}</td>
         <td class="text-end">
@@ -120,6 +137,9 @@
         {% set qty_left = cov.on_hand - cov.required %}
         <td class="text-end fw-medium {% if qty_left >= 0 %}text-success{% else %}text-danger{% endif %}">
           {{ qty_left }}
+        </td>
+        <td class="col-cost text-end small text-muted">
+          {% if line.part.price_live %}${{ '%.2f' % line_costs[line.id] }}{% else %}—{% endif %}
         </td>
         <td class="text-end">
           <input type="number" min="0" class="qty-input inline-edit text-end" value="{{ line.quantity }}"

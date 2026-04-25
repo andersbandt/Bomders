@@ -27,6 +27,7 @@ class Part(db.Model):
     notes: Mapped[Optional[str]] = mapped_column(Text)
     dk_pn: Mapped[Optional[str]] = mapped_column(String(128), index=True)
     dk_pn_ct: Mapped[Optional[str]] = mapped_column(String(128))  # cut-tape variant
+    preferred_dk_pn: Mapped[Optional[str]] = mapped_column(String(128))  # manual override for vf: parts
     stock_live: Mapped[Optional[int]] = mapped_column(Integer)
     price_live: Mapped[Optional[float]] = mapped_column()
     dk_last_synced_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
