@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+from dataclasses import dataclass
 from pathlib import Path
 
 from flask import (
@@ -22,6 +24,52 @@ def _save_upload(file_storage) -> Path:
     dest = upload_dir / secure_filename(file_storage.filename or "cart.csv")
     file_storage.save(dest)
     return dest
+
+
+# ── Price-break recommendation ────────────────────────────────────────────────
+
+@dataclass
+class BreakRec:
+    next_qty: int
+    next_unit_price: float
+    extra_units: int
+    extra_cost: float       # positive = spending more, negative = saving money overall
+    savings_pct: float      # per-unit savings vs current price, as a percentage
+
+
+def _break_recommendation(line) -> BreakRec | None:
+    """Return the best next price break for a cart line, or None if not worth flagging."""
+    if not line.pricing_tiers_json or not line.unit_price:
+        return None
+    try:
+        tiers = json.loads(line.pricing_tiers_json)
+    except (ValueError, TypeError):
+        return None
+
+    # tiers sorted ascending by break_qty
+    above = [t for t in tiers if t["break_qty"] > line.quantity]
+    if not above:
+        return None
+
+    next_tier = min(above, key=lambda t: t["break_qty"])
+    savings_pct = (line.unit_price - next_tier["unit_price"]) / line.unit_price * 100
+
+    if savings_pct < 5:  # not worth showing for tiny differences
+        return None
+
+    extra_units = next_tier["break_qty"] - line.quantity
+    extra_cost = round(
+        next_tier["break_qty"] * next_tier["unit_price"]
+        - line.quantity * line.unit_price,
+        2,
+    )
+    return BreakRec(
+        next_qty=next_tier["break_qty"],
+        next_unit_price=next_tier["unit_price"],
+        extra_units=extra_units,
+        extra_cost=extra_cost,
+        savings_pct=round(savings_pct, 1),
+    )
 
 
 # ── List ──────────────────────────────────────────────────────────────────────
@@ -63,9 +111,12 @@ def cart_detail(cart_id: int):
         1 for l in lines
         if l.stock_available is not None and l.stock_available < l.quantity and not l.backorder_qty
     )
+    recommendations = [_break_recommendation(l) for l in lines]
+    n_recs = sum(1 for r in recommendations if r is not None)
     return render_template("carts/detail.html", cart=cart, lines=lines,
                            total_cost=round(total_cost, 2),
-                           n_backorder=n_backorder, n_low_stock=n_low_stock)
+                           n_backorder=n_backorder, n_low_stock=n_low_stock,
+                           recommendations=recommendations, n_recs=n_recs)
 
 
 @bp.patch("/<int:cart_id>")
@@ -152,6 +203,14 @@ def refresh_prices(cart_id: int):
         if new_price is not None:
             line.unit_price = float(new_price)
             line.extended_price = round(line.unit_price * line.quantity, 4)
+        # Store pricing tiers for break recommendations
+        raw_tiers = product.get("StandardPricing") or []
+        if raw_tiers:
+            line.pricing_tiers_json = json.dumps([
+                {"break_qty": t["BreakQuantity"], "unit_price": float(t["UnitPrice"])}
+                for t in raw_tiers
+                if t.get("BreakQuantity") and t.get("UnitPrice") is not None
+            ])
         # Fill in missing metadata
         if not line.mpn:
             line.mpn = product.get("ManufacturerProductNumber") or None

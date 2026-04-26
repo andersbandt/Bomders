@@ -98,6 +98,7 @@ class InventoryLedger(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     part_id: Mapped[int] = mapped_column(ForeignKey("parts.id"))
     delta: Mapped[int] = mapped_column(Integer)  # signed
+    unit_price: Mapped[Optional[float]] = mapped_column()  # price paid per unit at time of this entry
     source: Mapped[str] = mapped_column(String(64))  # "digikey_snapshot" | "digikey_order" | "manual"
     source_ref: Mapped[Optional[str]] = mapped_column(String(256))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
@@ -164,6 +165,7 @@ class CartLine(db.Model):
     stock_available: Mapped[Optional[int]] = mapped_column(Integer)
     backorder_qty: Mapped[Optional[int]] = mapped_column(Integer)
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    pricing_tiers_json: Mapped[Optional[str]] = mapped_column(Text)  # JSON: [{break_qty, unit_price}, ...]
 
     cart: Mapped["Cart"] = relationship(back_populates="lines")
 

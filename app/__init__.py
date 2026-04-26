@@ -29,6 +29,8 @@ def create_app(config_object: str | None = None) -> Flask:
             for stmt in [
                 "ALTER TABLE parts ADD COLUMN dk_pn_ct VARCHAR(128)",
                 "ALTER TABLE parts ADD COLUMN preferred_dk_pn VARCHAR(128)",
+                "ALTER TABLE inventory_ledger ADD COLUMN unit_price REAL",
+                "ALTER TABLE cart_lines ADD COLUMN pricing_tiers_json TEXT",
             ]:
                 try:
                     db.session.execute(db.text(stmt))

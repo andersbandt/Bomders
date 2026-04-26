@@ -142,6 +142,8 @@ def sync_orders(date_from: str, date_to: str, client: DKClient) -> OrderSyncResu
                 description = (item.get("Description") or "").strip()
                 detail_id = str(item.get("DetailId") or "")
                 qty = int(item.get("QuantityOrdered") or 0)
+                raw_price = item.get("UnitPrice")
+                unit_price = float(raw_price) if raw_price is not None else None
 
                 if qty <= 0:
                     skipped_zero_qty += 1
@@ -182,6 +184,7 @@ def sync_orders(date_from: str, date_to: str, client: DKClient) -> OrderSyncResu
                 db.session.add(InventoryLedger(
                     part=part,
                     delta=qty,
+                    unit_price=unit_price,
                     source="digikey_api_order",
                     source_ref=row_ref,
                     note=f"DK order {order_number} / SO {so_id} ({order_date})",

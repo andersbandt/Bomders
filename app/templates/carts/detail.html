@@ -29,8 +29,11 @@
       {% if n_low_stock %}
         <span class="badge text-bg-warning">{{ n_low_stock }} low stock</span>
       {% endif %}
-      {% if not n_backorder and not n_low_stock and lines %}
-        <span class="badge text-bg-success">All in stock</span>
+      {% if n_recs %}
+        <span class="badge text-bg-info">{{ n_recs }} price break{{ 's' if n_recs != 1 }}</span>
+      {% endif %}
+      {% if not n_backorder and not n_low_stock and not n_recs and lines %}
+        <span class="badge text-bg-success">All in stock · no better price breaks</span>
       {% endif %}
     </div>
   </div>
@@ -80,12 +83,13 @@
       <th class="text-end">Unit Price</th>
       <th class="text-end">Extended</th>
       <th class="col-stock text-end">Stock</th>
+      <th>Price Break</th>
       <th class="col-notes">Notes</th>
       <th></th>
     </tr>
   </thead>
   <tbody>
-    {% for line in lines %}
+    {% for line, rec in zip(lines, recommendations) %}
       {# ── Per-row stock status ── #}
       {% if line.backorder_qty %}
         {% set row_class = "table-danger" %}
@@ -147,6 +151,21 @@
         <td class="col-stock text-end small text-muted">
           {% if line.stock_available is not none %}{{ line.stock_available }}{% else %}—{% endif %}
         </td>
+        <td class="small">
+          {% if rec %}
+            {% if rec.extra_cost <= 0 %}
+              <span class="badge text-bg-success"
+                    title="Buy {{ rec.extra_units }} more (total {{ rec.next_qty }}) at ${{ '%.5f' % rec.next_unit_price }}/ea — save ${{ '%.2f' % (rec.extra_cost | abs) }} overall">
+                Buy {{ rec.next_qty }} → save ${{ '%.2f' % (rec.extra_cost | abs) }}
+              </span>
+            {% else %}
+              <span class="badge text-bg-info"
+                    title="Buy {{ rec.extra_units }} more (total {{ rec.next_qty }}) at ${{ '%.5f' % rec.next_unit_price }}/ea — costs ${{ '%.2f' % rec.extra_cost }} more but saves {{ rec.savings_pct }}% per unit">
+                Buy {{ rec.next_qty }} → -{{ rec.savings_pct }}%/ea (+${{ '%.2f' % rec.extra_cost }})
+              </span>
+            {% endif %}
+          {% endif %}
+        </td>
         <td class="col-notes">
           <input type="text" class="inline-edit small" value="{{ line.notes or '' }}"
                  data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
@@ -164,7 +183,7 @@
     <tr>
       <td colspan="8" class="text-end fw-medium">Estimated Total</td>
       <td class="text-end fw-bold">${{ '%.2f' % total_cost }}</td>
-      <td colspan="3"></td>
+      <td colspan="4"></td>
     </tr>
   </tfoot>
   {% endif %}

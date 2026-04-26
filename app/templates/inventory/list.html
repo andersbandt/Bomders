@@ -39,6 +39,7 @@
     <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="footprint">Footprint</button>
     <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN</button>
     <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="pref-pn">Pref. PN</button>
+    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="last-paid">Last Paid</button>
   </div>
   <div class="table-responsive">
   <table class="table table-sm table-hover align-middle">
@@ -52,6 +53,7 @@
         <th class="col-footprint">Footprint</th>
         <th>Manufacturer</th>
         <th class="text-end">On hand</th>
+        <th class="col-last-paid text-end">Last Paid</th>
         <th class="text-end">DK stock</th>
         <th class="text-end">Price</th>
         <th>Description</th>
@@ -89,6 +91,13 @@
                    data-url="{{ part_url }}" data-field="manufacturer" style="width: 10em;">
           </td>
           <td class="text-end">{{ oh }}</td>
+          <td class="col-last-paid text-end small text-muted">
+            {% set paid = last_paid.get(part.id) %}
+            {% if paid %}
+              ${{ '%.4f' % paid[0] }}
+              <div style="font-size:0.75em;">{{ paid[1].strftime('%Y-%m-%d') }}</div>
+            {% else %}—{% endif %}
+          </td>
           <td class="text-end text-muted small">{{ part.stock_live if part.stock_live is not none else '—' }}</td>
           <td class="text-end text-muted small">{{ '$%.4f' % part.price_live if part.price_live else '—' }}</td>
           <td>
