@@ -4,26 +4,28 @@ Personal electrical BOM manager. Ingests KiCad schematics + Digi-Key CSVs, track
 
 The sibling directories in `../` (BOM-Manager-master, Boms-Away-master, Eagle-BOM-Manager-master, bom_digikey_plugin, bom_manager-master, pybom-master) are **reference-only** open-source tools — most are Python 2 or use dead GUI toolkits. Pattern-match, don't port.
 
-## Runtime — Windows-native, not WSL
+## Runtime — Linux (current), Windows (historical)
 
-The code lives under `/mnt/c/...` and Claude may run from WSL, but the target runtime is **Windows**. Use `python.exe` / `pip.exe` / `kicad-cli.exe` — never `python3` / `apt` / `curl|sh` installs in the WSL filesystem.
+Development moved to a Linux PC. Use `python3` / `pip3`. No venvs — global install:
 
-**No venvs.** Global install on the user's Windows Python:
-
-```powershell
-python -m pip install -r requirements.txt
+```bash
+pip3 install -r requirements.txt
+python3 run.py
 ```
 
-If you catch yourself proposing `uv`, venvs, Docker, or any other isolation layer, don't — the user has explicitly rejected it.
+If you catch yourself proposing venvs, Docker, or any other isolation layer, don't — the user has explicitly rejected it.
 
-## WSL → Windows operational gotchas
+**SQLite file lock**: `instance/bom.db` is locked while the server is running. Kill it with `pkill -f run.py` or Ctrl+C before `rm -rf instance/`.
 
-These bite on every fresh session. None are visible in the code until they break.
+**KiCad CLI on Linux**: `kicad-cli` (no `.exe`). Auto-discovered from common paths (`/usr/bin/kicad-cli`, `/usr/local/bin/kicad-cli`). The `_to_cli_path` wrapper in `app/importers/kicad_sch.py` is a no-op on Linux (only needed for WSL→Windows path translation).
 
-1. **SQLite file locks.** `instance/bom.db` is locked while `python.exe run.py` is alive. `rm -rf instance/` from bash fails "Permission denied." Recipe: `taskkill.exe /F /IM python.exe 2>&1 | head -2; sleep 1; rm -rf instance/`.
-2. **`curl.exe` drops response bodies** when piping to `/tmp/…` (WSL2 interop pipe bug). Use Windows Python + stdlib `urllib` for HTTP testing. `smoke.py` is the canonical example.
-3. **Unicode `print` from `python.exe`** via WSL bash crashes on arrows/emoji (cp1252). `PYTHONIOENCODING=utf-8` doesn't help through interop. Fix: `sys.stdout.reconfigure(encoding='utf-8', errors='replace')` at top of script. Already in `smoke.py`.
-4. **Windows binaries need Windows paths.** `kicad-cli.exe` does NOT translate `/mnt/c/...` arguments — wrap with `wslpath -w`. Codified in `app/importers/kicad_sch.py::_to_cli_path`.
+### Windows historical notes (for reference if switching back)
+
+- Use `python.exe` / `pip.exe` / `kicad-cli.exe`
+- SQLite lock: `taskkill.exe /F /IM python.exe 2>&1 | head -2; sleep 1; rm -rf instance/`
+- `curl.exe` drops response bodies when piping to `/tmp/…` — use `smoke.py` (stdlib urllib) for HTTP testing
+- Unicode `print` crashes on cp1252 — fix with `sys.stdout.reconfigure(encoding='utf-8', errors='replace')`
+- `kicad-cli.exe` does NOT translate `/mnt/c/...` paths — wrap with `wslpath -w` (codified in `_to_cli_path`)
 
 ## Stack
 
