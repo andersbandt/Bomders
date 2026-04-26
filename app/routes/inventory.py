@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from flask import (
@@ -57,12 +58,22 @@ def list_inventory():
     )
     paid_rows = db.session.execute(
         select(InventoryLedger.part_id, InventoryLedger.unit_price,
-               InventoryLedger.occurred_at)
+               InventoryLedger.occurred_at, InventoryLedger.note)
         .join(latest_ts_subq,
               (InventoryLedger.part_id == latest_ts_subq.c.part_id) &
               (InventoryLedger.occurred_at == latest_ts_subq.c.max_ts))
     ).all()
-    last_paid = {r.part_id: (r.unit_price, r.occurred_at) for r in paid_rows}
+
+    _order_date_re = re.compile(r'\((\d{4}-\d{2}-\d{2})')
+
+    def _order_date(note, fallback):
+        m = _order_date_re.search(note or "")
+        return m.group(1) if m else fallback.strftime('%Y-%m-%d')
+
+    last_paid = {
+        r.part_id: (r.unit_price, _order_date(r.note, r.occurred_at), r.note or "")
+        for r in paid_rows
+    }
 
     return render_template("inventory/list.html", rows=rows, q=q,
                            categories=CATEGORIES, last_paid=last_paid)

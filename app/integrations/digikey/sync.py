@@ -161,6 +161,8 @@ def sync_orders(date_from: str, date_to: str, client: DKClient) -> OrderSyncResu
                          InventoryLedger.source_ref == row_ref)
                 ).one_or_none()
                 if existing:
+                    if existing.unit_price is None and unit_price is not None:
+                        existing.unit_price = unit_price
                     skipped_duplicate += 1
                     continue
 
