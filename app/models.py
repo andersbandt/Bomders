@@ -136,6 +136,38 @@ class OrderLine(db.Model):
     part: Mapped[Part] = relationship(back_populates="order_lines")
 
 
+class Cart(db.Model):
+    __tablename__ = "carts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(256))
+    source_filename: Mapped[Optional[str]] = mapped_column(String(256))
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+    lines: Mapped[list["CartLine"]] = relationship(back_populates="cart", cascade="all, delete-orphan")
+
+
+class CartLine(db.Model):
+    __tablename__ = "cart_lines"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cart_id: Mapped[int] = mapped_column(ForeignKey("carts.id"))
+    dk_pn: Mapped[Optional[str]] = mapped_column(String(128))
+    mpn: Mapped[Optional[str]] = mapped_column(String(128))
+    manufacturer: Mapped[Optional[str]] = mapped_column(String(128))
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    customer_reference: Mapped[Optional[str]] = mapped_column(String(256))
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    unit_price: Mapped[Optional[float]] = mapped_column()
+    extended_price: Mapped[Optional[float]] = mapped_column()
+    stock_available: Mapped[Optional[int]] = mapped_column(Integer)
+    backorder_qty: Mapped[Optional[int]] = mapped_column(Integer)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+    cart: Mapped["Cart"] = relationship(back_populates="lines")
+
+
 def on_hand(part_id: int) -> int:
     """Sum of all ledger deltas for a part. Zero if no ledger history."""
     result = db.session.query(func.coalesce(func.sum(InventoryLedger.delta), 0)).filter(

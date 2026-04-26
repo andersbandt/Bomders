@@ -12,11 +12,12 @@ def create_app(config_object: str | None = None) -> Flask:
     db.init_app(app)
     migrate.init_app(app, db)
 
-    from app.routes import projects, inventory, orders, digikey
+    from app.routes import projects, inventory, orders, digikey, carts
     app.register_blueprint(projects.bp)
     app.register_blueprint(inventory.bp)
     app.register_blueprint(orders.bp)
     app.register_blueprint(digikey.bp)
+    app.register_blueprint(carts.bp)
 
     # Phase-1 convenience: create tables on first start so the dev DB exists without Alembic.
     # Phase 3 replaces this with `flask db upgrade` once the schema stabilizes.

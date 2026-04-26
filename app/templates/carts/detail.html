@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ cart.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('carts.list_carts') }}">Carts</a></li>
+    <li class="breadcrumb-item active">{{ cart.name }}</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-0">
+      <input type="text" class="inline-edit" value="{{ cart.name }}"
+             data-url="{{ url_for('carts.patch_cart', cart_id=cart.id) }}"
+             data-field="name" style="width: 22em; font-size: inherit; font-weight: inherit;">
+    </h1>
+    <div class="text-muted small mt-1">
+      {{ lines|length }} lines
+      · imported {{ cart.imported_at.strftime('%Y-%m-%d %H:%M') if cart.imported_at else '' }}
+      {% if cart.source_filename %} · <span class="font-monospace">{{ cart.source_filename }}</span>{% endif %}
+      {% if total_cost %} · <strong>${{ '%.2f' % total_cost }}</strong> est. total{% endif %}
+    </div>
+    {# ── Recommendation badges ── #}
+    <div class="mt-1">
+      {% if n_backorder %}
+        <span class="badge text-bg-danger">{{ n_backorder }} backordered</span>
+      {% endif %}
+      {% if n_low_stock %}
+        <span class="badge text-bg-warning">{{ n_low_stock }} low stock</span>
+      {% endif %}
+      {% if not n_backorder and not n_low_stock and lines %}
+        <span class="badge text-bg-success">All in stock</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap justify-content-end">
+    <form method="POST" action="{{ url_for('carts.refresh_prices', cart_id=cart.id) }}">
+      <button class="btn btn-outline-secondary">Refresh Prices</button>
+    </form>
+    <div class="dropdown">
+      <button class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">Export</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li>
+          <a class="dropdown-item" href="{{ url_for('carts.export_dk_csv', cart_id=cart.id) }}">
+            DK Upload CSV <small class="text-muted">(minimal)</small>
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item" href="{{ url_for('carts.export_full_csv', cart_id=cart.id) }}">
+            Full CSV <small class="text-muted">(re-importable)</small>
+          </a>
+        </li>
+      </ul>
+    </div>
+    <form method="POST" action="{{ url_for('carts.delete_cart', cart_id=cart.id) }}"
+          onsubmit="return confirm('Delete cart {{ cart.name|e }}?')">
+      <button class="btn btn-outline-danger">Delete Cart</button>
+    </form>
+  </div>
+</div>
+
+<div class="mb-2">
+  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="manufacturer">Manufacturer</button>
+  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="stock">Stock</button>
+  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="notes">Notes</button>
+</div>
+
+<div class="table-responsive">
+<table class="table table-sm table-hover align-middle">
+  <thead class="table-light">
+    <tr>
+      <th></th>
+      <th>DK Part Number</th>
+      <th>MPN</th>
+      <th class="col-manufacturer">Manufacturer</th>
+      <th>Description</th>
+      <th>Customer Ref</th>
+      <th class="text-end">Qty</th>
+      <th class="text-end">Unit Price</th>
+      <th class="text-end">Extended</th>
+      <th class="col-stock text-end">Stock</th>
+      <th class="col-notes">Notes</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for line in lines %}
+      {# ── Per-row stock status ── #}
+      {% if line.backorder_qty %}
+        {% set row_class = "table-danger" %}
+        {% set status_badge %}
+          <span class="badge text-bg-danger" style="font-size:0.65em;" title="Backorder: {{ line.backorder_qty }}">BACKORDER</span>
+        {% endset %}
+      {% elif line.stock_available is not none and line.stock_available < line.quantity %}
+        {% set row_class = "table-warning" %}
+        {% set status_badge %}
+          <span class="badge text-bg-warning" style="font-size:0.65em;" title="{{ line.stock_available }} available">LOW STOCK</span>
+        {% endset %}
+      {% elif line.stock_available is not none %}
+        {% set row_class = "" %}
+        {% set status_badge %}
+          <span class="badge text-bg-success" style="font-size:0.65em;">IN STOCK</span>
+        {% endset %}
+      {% else %}
+        {% set row_class = "" %}
+        {% set status_badge = "" %}
+      {% endif %}
+      <tr class="{{ row_class }}">
+        <td>{{ status_badge }}</td>
+        <td>
+          <input type="text" class="inline-edit small" value="{{ line.dk_pn or '' }}"
+                 data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
+                 data-field="dk_pn" style="width: 14em;">
+        </td>
+        <td>
+          <input type="text" class="inline-edit small" value="{{ line.mpn or '' }}"
+                 data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
+                 data-field="mpn" style="width: 12em;">
+        </td>
+        <td class="col-manufacturer">
+          <input type="text" class="inline-edit small" value="{{ line.manufacturer or '' }}"
+                 data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
+                 data-field="manufacturer" style="width: 10em;">
+        </td>
+        <td>
+          <input type="text" class="inline-edit small" value="{{ line.description or '' }}"
+                 data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
+                 data-field="description" style="width: 18em;">
+        </td>
+        <td>
+          <input type="text" class="inline-edit small" value="{{ line.customer_reference or '' }}"
+                 data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
+                 data-field="customer_reference" style="width: 8em;">
+        </td>
+        <td class="text-end">
+          <input type="number" min="1" class="inline-edit text-end" value="{{ line.quantity }}"
+                 data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
+                 data-field="quantity" style="width: 64px;">
+        </td>
+        <td class="text-end small text-muted">
+          {% if line.unit_price %}${{ '%.5f' % line.unit_price }}{% else %}—{% endif %}
+        </td>
+        <td class="text-end small">
+          {% if line.extended_price %}<strong>${{ '%.2f' % line.extended_price }}</strong>{% else %}—{% endif %}
+        </td>
+        <td class="col-stock text-end small text-muted">
+          {% if line.stock_available is not none %}{{ line.stock_available }}{% else %}—{% endif %}
+        </td>
+        <td class="col-notes">
+          <input type="text" class="inline-edit small" value="{{ line.notes or '' }}"
+                 data-url="{{ url_for('carts.patch_cart_line', line_id=line.id) }}"
+                 data-field="notes" style="width: 12em;">
+        </td>
+        <td>
+          <button class="btn btn-sm btn-outline-danger delete-row"
+                  data-url="{{ url_for('carts.delete_cart_line', line_id=line.id) }}">✕</button>
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+  {% if total_cost %}
+  <tfoot class="table-light">
+    <tr>
+      <td colspan="8" class="text-end fw-medium">Estimated Total</td>
+      <td class="text-end fw-bold">${{ '%.2f' % total_cost }}</td>
+      <td colspan="3"></td>
+    </tr>
+  </tfoot>
+  {% endif %}
+</table>
+</div>
+{% endblock %}
