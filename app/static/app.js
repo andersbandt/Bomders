@@ -57,6 +57,43 @@ function applyCol(key, visible) {
   });
 }
 
+// Table sorting — click any <th data-sort> to sort its table.
+// Cells can carry data-sort-val="..." for an explicit key; otherwise falls
+// back to the first input's value, then textContent.
+function cellSortKey(cell) {
+  if (!cell) return "";
+  if (cell.dataset.sortVal !== undefined) return cell.dataset.sortVal;
+  const input = cell.querySelector("input[type='text'], input[type='number']");
+  if (input) return input.value.trim();
+  return cell.textContent.trim();
+}
+
+function sortTable(th) {
+  const table = th.closest("table");
+  const tbody = table.querySelector("tbody");
+  const ths = Array.from(th.closest("tr").querySelectorAll("th"));
+  const colIdx = ths.indexOf(th);
+
+  const asc = th.dataset.sortDir !== "asc";
+  ths.forEach((h) => { h.dataset.sortDir = ""; });
+  th.dataset.sortDir = asc ? "asc" : "desc";
+
+  Array.from(tbody.querySelectorAll("tr"))
+    .sort((a, b) => {
+      const av = cellSortKey(a.querySelectorAll("td")[colIdx]);
+      const bv = cellSortKey(b.querySelectorAll("td")[colIdx]);
+      const an = parseFloat(av), bn = parseFloat(bv);
+      if (!isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
+      return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+    })
+    .forEach((r) => tbody.appendChild(r));
+
+  ths.forEach((h) => {
+    const ind = h.querySelector(".sort-ind");
+    if (ind) ind.textContent = h === th ? (asc ? " ▲" : " ▼") : "";
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("input.inline-edit").forEach((el) => {
     el.addEventListener("change", () => patchField(el));
@@ -64,6 +101,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.querySelectorAll("button.delete-row").forEach((btn) => {
     btn.addEventListener("click", () => deleteRow(btn));
+  });
+
+  // Sort headers.
+  document.querySelectorAll("th[data-sort]").forEach((th) => {
+    th.style.cursor = "pointer";
+    th.style.userSelect = "none";
+    th.addEventListener("click", () => sortTable(th));
   });
 
   // Init column toggles from localStorage.

@@ -9,6 +9,7 @@ from app.db import db
 from app.classify import classify
 from app.models import InventoryLedger, Part
 from app.integrations.digikey.client import DKClient
+from app.importers.value_norm import fp_size, normalize_value
 
 
 @dataclass
@@ -43,17 +44,28 @@ def _extract_cut_tape_pn(product: dict) -> str | None:
 
 
 def _extract_value(product: dict) -> str | None:
-    """Pull a human-readable value (e.g. '10 kOhms', '100 nF') from DK Parameters."""
+    """Pull a normalized component value from DK Parameters (e.g. '10k', '100n')."""
     params = {
         (p.get("ParameterText") or ""): (p.get("ValueText") or "")
         for p in (product.get("Parameters") or [])
     }
-    return (
+    raw = (
         params.get("Resistance")
         or params.get("Capacitance")
         or params.get("Inductance")
         or None
     )
+    return normalize_value(raw)
+
+
+def _extract_package(product: dict) -> str | None:
+    """Extract the 4-digit imperial size code from DK Parameters ('0402', '0603', etc.)."""
+    params = {
+        (p.get("ParameterText") or ""): (p.get("ValueText") or "")
+        for p in (product.get("Parameters") or [])
+    }
+    raw = params.get("Package / Case") or params.get("Supplier Device Package") or None
+    return fp_size(raw)
 
 
 def _parse_product(product: dict) -> dict:
@@ -79,6 +91,7 @@ def _parse_product(product: dict) -> dict:
         "stock_live": product.get("QuantityAvailable"),
         "price_live": float(unit_price) if unit_price is not None else None,
         "value": _extract_value(product),
+        "footprint": _extract_package(product),
     }
 
 

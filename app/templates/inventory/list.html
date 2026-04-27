@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import col_toggle_bar, sth %}
 {% block title %}Inventory{% endblock %}
 {% block content %}
 {% set remove_mode = request.args.get('remove') == '1' %}
@@ -22,11 +23,31 @@
   </div>
 </div>
 
+<div class="mb-2 d-flex flex-wrap gap-1 align-items-center">
+  <span class="text-muted small me-1">Filter:</span>
+  {% if cats %}
+    <a class="btn btn-sm btn-secondary" href="{{ url_for('inventory.list_inventory', q=q) }}">All</a>
+  {% else %}
+    <a class="btn btn-sm btn-outline-secondary disabled" href="#">All</a>
+  {% endif %}
+  {% for c in categories %}
+    {% if c in cats %}
+      {% set new_cats = cats | reject('equalto', c) | list %}
+      <a class="btn btn-sm btn-primary"
+         href="{{ url_for('inventory.list_inventory', q=q, cat=new_cats) }}">{{ c }}</a>
+    {% else %}
+      <a class="btn btn-sm btn-outline-primary"
+         href="{{ url_for('inventory.list_inventory', q=q, cat=cats + [c]) }}">{{ c }}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+
 <form class="mb-3" method="GET">
+  {% for c in cats %}<input type="hidden" name="cat" value="{{ c }}">{% endfor %}
   <div class="input-group" style="max-width: 500px;">
     <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search MPN, value, description, category…">
     <button class="btn btn-outline-secondary" type="submit">Search</button>
-    {% if q %}<a class="btn btn-outline-secondary" href="{{ url_for('inventory.list_inventory') }}">Clear</a>{% endif %}
+    {% if q %}<a class="btn btn-outline-secondary" href="{{ url_for('inventory.list_inventory', cat=cats) }}">Clear</a>{% endif %}
   </div>
 </form>
 
@@ -35,30 +56,24 @@
 </datalist>
 
 {% if rows %}
-  <div class="mb-2">
-    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="footprint">Footprint</button>
-    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN</button>
-    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="pref-pn">Pref. PN</button>
-    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="last-paid">Last Paid</button>
-    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="order-note">Order Note</button>
-  </div>
+  {{ col_toggle_bar([('footprint','Footprint'),('dk-pn','DK PN'),('pref-pn','Pref. PN'),('last-paid','Last Paid'),('order-note','Order Note')]) }}
   <div class="table-responsive">
   <table class="table table-sm table-hover align-middle">
     <thead class="table-light">
       <tr>
-        <th>Category</th>
-        <th>MPN</th>
-        <th class="col-dk-pn">DK PN</th>
+        {{ sth('Category') }}
+        {{ sth('MPN') }}
+        {{ sth('DK PN', 'col-dk-pn') }}
         <th class="col-pref-pn">Pref. PN</th>
-        <th>Value</th>
-        <th class="col-footprint">Footprint</th>
-        <th>Manufacturer</th>
-        <th class="text-end">On hand</th>
+        {{ sth('Value') }}
+        {{ sth('Footprint', 'col-footprint') }}
+        {{ sth('Manufacturer') }}
+        {{ sth('On hand', 'text-end') }}
         <th class="col-last-paid text-end">Last Paid</th>
         <th class="col-order-note">Order Note</th>
-        <th class="text-end">DK stock</th>
-        <th class="text-end">Price</th>
-        <th>Description</th>
+        {{ sth('DK stock', 'text-end') }}
+        {{ sth('Price', 'text-end') }}
+        {{ sth('Description') }}
         {% if not remove_mode %}<th style="width: 160px;">Set stock</th>{% endif %}
         {% if remove_mode %}<th><input type="checkbox" id="select-all" title="Select all"></th>{% endif %}
       </tr>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import col_toggle_bar, sth %}
 {% block title %}{{ order.name }}{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
@@ -50,12 +51,7 @@
   </div>
 </div>
 
-<div class="mb-2">
-  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="footprint">Footprint</button>
-  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="dk-pn">DK PN (T&amp;R)</button>
-  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="pref-pn">Pref. PN</button>
-  <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="cost">Cost</button>
-</div>
+{{ col_toggle_bar([('footprint','Footprint'),('dk-pn','DK PN (T&R)'),('pref-pn','Pref. PN'),('cost','Cost')]) }}
 
 {# ── Overall coverage bar ── #}
 <div class="mb-3">
@@ -73,18 +69,18 @@
 <table class="table table-sm table-hover align-middle">
   <thead class="table-light">
     <tr>
-      <th>Ref</th>
-      <th>MPN</th>
-      <th>Value</th>
-      <th class="col-footprint">Footprint</th>
-      <th class="col-dk-pn">DK PN (T&amp;R)</th>
+      {{ sth('Ref') }}
+      {{ sth('MPN') }}
+      {{ sth('Value') }}
+      {{ sth('Footprint', 'col-footprint') }}
+      {{ sth('DK PN (T&R)', 'col-dk-pn') }}
       <th>Export PN</th>
       <th class="col-pref-pn">Pref. PN</th>
-      <th class="text-end">Required</th>
-      <th class="text-end">On Hand</th>
-      <th class="text-end">Qty Left</th>
-      <th class="text-end">Need</th>
-      <th class="col-cost text-end">Cost</th>
+      {{ sth('Required', 'text-end') }}
+      {{ sth('On Hand', 'text-end') }}
+      {{ sth('Qty Left', 'text-end') }}
+      {{ sth('Need', 'text-end') }}
+      {{ sth('Cost', 'col-cost text-end') }}
       <th>Vendor</th>
       <th>Vendor PN</th>
       <th>Notes</th>

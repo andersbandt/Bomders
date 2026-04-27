@@ -70,6 +70,9 @@ def normalize_value(raw: str | None) -> str | None:
     if not s[0].isdigit():
         return s
 
+    # Collapse internal spaces so DK API values like "10 kOhms", "100 nF" parse correctly.
+    s = s.replace(" ", "")
+
     # Strip trailing unit (F/H/Ω/Ohm/Hz etc.) if present and there's still digits left.
     for suffix in _UNIT_SUFFIXES:
         if s.endswith(suffix) and len(s) > len(suffix):
@@ -181,6 +184,21 @@ def normalize_footprint(fp: str | None) -> str | None:
     if ":" in s:
         return s.split(":", 1)[1]
     return s
+
+
+_FP_SIZE_RE = re.compile(r"\d{4}")
+
+
+def fp_size(fp: str | None) -> str | None:
+    """Extract the 4-digit imperial size code from a footprint or package string.
+
+    "R_0402" → "0402", "0402 (1005 Metric)" → "0402", "C_0603_..." → "0603".
+    Returns None if no 4-digit code is found (e.g. SOIC-8, TP, None).
+    """
+    if not fp:
+        return None
+    m = _FP_SIZE_RE.search(fp)
+    return m.group(0) if m else None
 
 
 def looks_like_mpn(value: str | None) -> bool:

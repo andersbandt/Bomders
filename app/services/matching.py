@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 
 from app.db import db
 from app.models import InventoryLedger, Part
+from app.importers.value_norm import fp_size, normalize_value
 
 
 def _levenshtein(a: str, b: str) -> int:
@@ -67,11 +68,17 @@ def compute_coverage(lines) -> list[CoverageLine]:
         fuzzy_mpn = None
         fuzzy_match_type = None
 
-        if oh == 0 and line.part.mpn:
-            fm = _fuzzy_find(line.part.mpn, line.part_id, stocked)
-            if fm:
-                fuzzy_part, oh, fuzzy_match_type = fm
-                fuzzy_mpn = fuzzy_part.mpn
+        if oh == 0:
+            if line.part.mpn:
+                fm = _fuzzy_find(line.part.mpn, line.part_id, stocked)
+                if fm:
+                    fuzzy_part, oh, fuzzy_match_type = fm
+                    fuzzy_mpn = fuzzy_part.mpn
+            elif line.part.value:
+                fm = _value_fp_find(line.part.value, line.part.footprint, line.part_id, stocked)
+                if fm:
+                    fuzzy_part, oh, fuzzy_match_type = fm
+                    fuzzy_mpn = fuzzy_part.mpn
 
         pct = min(100, round(oh / req * 100)) if req else 100
         result.append(CoverageLine(
@@ -80,6 +87,32 @@ def compute_coverage(lines) -> list[CoverageLine]:
         ))
 
     return result
+
+
+def _value_fp_find(
+    value: str, footprint: str | None, exclude_id: int, stocked: list[tuple[Part, int]]
+) -> tuple[Part, int, str] | None:
+    """Find a stocked MPN part whose normalized value+footprint matches a vf: BOM part."""
+    norm_val = normalize_value(value)
+    if not norm_val:
+        return None
+    bom_size = fp_size(footprint)
+
+    for part, oh in stocked:
+        if part.id == exclude_id:
+            continue
+        if not part.value:
+            continue
+        if normalize_value(part.value) != norm_val:
+            continue
+        # Value matches — check footprint size if both sides have it.
+        part_size = fp_size(part.footprint)
+        if bom_size and part_size and bom_size != part_size:
+            continue
+        match_type = "value+fp" if (bom_size and part_size) else "value"
+        return (part, oh, match_type)
+
+    return None
 
 
 def _fuzzy_find(

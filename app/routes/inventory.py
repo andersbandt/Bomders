@@ -30,6 +30,7 @@ def _save_upload(file_storage) -> Path:
 @bp.get("/")
 def list_inventory():
     q = (request.args.get("q") or "").strip()
+    cats = request.args.getlist("cat")  # multi-value: ?cat=Resistor&cat=Capacitor
     on_hand_col = func.coalesce(func.sum(InventoryLedger.delta), 0).label("on_hand")
     stmt = (
         select(Part, on_hand_col)
@@ -45,6 +46,8 @@ def list_inventory():
             func.lower(Part.manufacturer).like(needle),
             func.lower(Part.category).like(needle),
         ))
+    if cats:
+        stmt = stmt.where(Part.category.in_(cats))
     stmt = stmt.order_by(Part.category.is_(None), Part.category, Part.mpn.is_(None), Part.mpn, Part.value)
     rows = db.session.execute(stmt).all()
 
@@ -75,7 +78,7 @@ def list_inventory():
         for r in paid_rows
     }
 
-    return render_template("inventory/list.html", rows=rows, q=q,
+    return render_template("inventory/list.html", rows=rows, q=q, cats=cats,
                            categories=CATEGORIES, last_paid=last_paid)
 
 

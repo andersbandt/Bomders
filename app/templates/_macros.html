@@ -1,0 +1,18 @@
+{# Shared macros for parts tables. Import with:
+   {% from "_macros.html" import col_toggle_bar, sth %}
+#}
+
+{# Render a row of column-visibility toggle buttons.
+   cols: list of (data-col key, button label) tuples. #}
+{% macro col_toggle_bar(cols) %}
+<div class="mb-2">
+  {% for key, label in cols %}
+    <button class="btn btn-sm btn-outline-secondary col-toggle" data-col="{{ key }}">{{ label }}</button>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# Sortable <th>. extra_class is forwarded to the element (e.g. "col-footprint text-end"). #}
+{% macro sth(label, extra_class='') %}
+<th{% if extra_class %} class="{{ extra_class }}"{% endif %} data-sort>{{ label }}<span class="sort-ind"></span></th>
+{% endmacro %}
