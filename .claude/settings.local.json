@@ -4,7 +4,8 @@
       "WebSearch",
       "WebFetch(domain:developer.digikey.com)",
       "Bash(python.exe *)",
-      "Bash(git *)"
+      "Bash(git *)",
+      "Bash(python -m pytest tests/ -q)"
     ]
   }
 }
