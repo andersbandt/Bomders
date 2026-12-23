@@ -4,6 +4,10 @@ Personal electrical BOM manager. Ingests KiCad schematics + Digi-Key CSVs, track
 
 The sibling directories in `../` (BOM-Manager-master, Boms-Away-master, Eagle-BOM-Manager-master, bom_digikey_plugin, bom_manager-master, pybom-master) are **reference-only** open-source tools — most are Python 2 or use dead GUI toolkits. Pattern-match, don't port.
 
+## Project sources and ordering
+
+All parts ordering is handled from this repo. **Read `docs/SOURCES.md` first for any BOM or ordering task**: it lists the KiCad project paths and the Obsidian vault that hold the BOMs and specs. Order estimates and open questions are in `docs/orders/`.
+
 ## Runtime — Linux (current), Windows (historical)
 
 Development moved to a Linux PC. Use `python3` / `pip3`. No venvs — global install:

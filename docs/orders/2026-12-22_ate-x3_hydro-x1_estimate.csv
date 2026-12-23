@@ -1,0 +1,55 @@
+Board,Part,Short,Buy,UnitUSD,ExtUSD,PriceBasis
+ATE x3,INA228AIDGSR,6,6,4.54,27.24,DK
+ATE x3,MCP2221A-I/SL,3,3,2.53,7.59,DK
+ATE x3,TPS259470ARPWR,3,3,1.48,4.44,DK
+ATE x3,TXU0202DCUR,3,3,1.08,3.24,DK
+ATE x3,SI2329DS-T1-GE3,3,3,1.02,3.06,DK
+ATE x3,AO3401A,3,3,0.52,1.56,DK
+ATE x3,AP2112K-3.3TRG1,3,3,0.29,0.87,DK
+ATE x3,BZT52C10-7-F,3,3,0.22,0.66,"DK, shown out of stock"
+ATE x3,USB4105-GF-A,3,3,0.80,2.40,DK
+ATE x3,FTSH-105-01-F-D-K,3,3,2.13,6.39,Bomders
+ATE x3,CT3151V1-2,1,1,2.55,2.55,Bomders
+ATE x3,CT3151V1-0,1,1,2.55,2.55,Bomders
+ATE x3,SBH41-NBPB-D10-ST-BK,1,1,1.96,1.96,Bomders
+ATE x3,SBH11-PBPC-D15-ST-BK (2x15),3,3,0.73,2.19,DK
+ATE x3,0530470210,6,6,0.18,1.08,DK
+ATE x3,CSR1206FKR100 (0.1R),6,6,0.31,1.86,"DK, old"
+ATE x3,5017 test point,9,10,0.32,3.20,Bomders
+ATE x3,PRPC040SAAN-RC header strip,3,4,1.23,4.92,DK
+ATE x3,QPC02SXGN-RC jumper cap,30,35,0.025,0.88,DK
+ATE x3,470k 0805 1%,6,10,0.02,0.20,estimate
+ATE x3,133k 0805 1%,3,10,0.02,0.20,estimate
+ATE x3,36.5k 0805 1%,3,10,0.02,0.20,estimate
+ATE x3,2.67k 0805 1%,3,10,0.02,0.20,estimate
+ATE x3,5.1k 0805 1% (both boards),8,10,0.02,0.20,estimate
+ATE x3,1uF 50V 0805 (both boards),12,20,0.076,1.52,DK
+ATE x3,0.47uF 25V+ 0805,3,10,0.08,0.80,estimate
+Hydro x1,ESP32-S3-WROOM-1-N8R2,1,1,5.88,5.88,DK
+Hydro x1,DM3AT-SF-PEJM5,1,1,3.55,3.55,DK
+Hydro x1,AP63203WU-7,1,1,0.93,0.93,"DK, shown out of stock"
+Hydro x1,SRN6045TA-3R9Y,1,1,0.50,0.50,"estimate, not found"
+Hydro x1,AO4407A,2,2,1.24,2.48,DK
+Hydro x1,AO3400A,12,12,0.52,6.24,DK single price
+Hydro x1,MMBT3906,1,1,0.15,0.15,estimate
+Hydro x1,LM321MFX/NOPB,1,1,1.22,1.22,DK
+Hydro x1,SMBJ15A,2,2,0.49,0.98,DK
+Hydro x1,SS14,11,11,0.268,2.95,DK
+Hydro x1,1N4148W-7-F,1,1,0.15,0.15,estimate
+Hydro x1,3568 fuse holder,1,1,1.31,1.31,DK
+Hydro x1,0297005 5A fuse,1,2,0.50,1.00,estimate
+Hydro x1,MF-NSMF050-2,1,1,0.40,0.40,DK
+Hydro x1,0470531000 fan header,2,2,0.56,1.12,DK
+Hydro x1,1053092202 Nano-Fit,5,5,1.19,5.95,estimate from sibling part
+Hydro x1,S4B-XH-A,5,5,0.22,1.10,DK
+Hydro x1,SM04B-SRSS-TB,1,1,0.51,0.51,DK
+Hydro x1,1935174,1,1,1.04,1.04,DK
+Hydro x1,3034 battery holder,1,1,0.52,0.52,DK
+Hydro x1,CR2032 cell,1,1,0.50,0.50,estimate
+Hydro x1,USB4105-GF-A,1,1,0.80,0.80,DK
+Hydro x1,CL31A226KOHNNNE,2,2,0.37,0.74,DK
+Hydro x1,1nF 0805,1,10,0.03,0.30,estimate
+Hydro x1,4.7k 0805 1%,15,25,0.016,0.40,DK
+Hydro x1,1k 0805 1%,5,10,0.02,0.20,estimate
+Hydro x1,100k 0805 1%,3,10,0.02,0.20,estimate
+Hydro x1,300k 0805 1%,1,10,0.02,0.20,estimate
